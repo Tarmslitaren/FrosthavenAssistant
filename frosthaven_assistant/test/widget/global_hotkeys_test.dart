@@ -159,6 +159,27 @@ void main() {
       expect(gameState.elementState[Elements.fire], ElementState.inert);
     });
 
+    testWidgets('shift + number keys set elements to waning', (
+      WidgetTester tester,
+    ) async {
+      final gameState = getIt<GameState>();
+
+      await pumpHotkeys(tester);
+      expect(gameState.elementState[Elements.ice], ElementState.inert);
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.digit2);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pump();
+      expect(gameState.elementState[Elements.ice], ElementState.half);
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.digit2);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pump();
+      expect(gameState.elementState[Elements.ice], ElementState.inert);
+    });
+
     testWidgets('shortcuts are ignored while text input is focused', (
       WidgetTester tester,
     ) async {

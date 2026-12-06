@@ -31,6 +31,15 @@ class GlobalHotkeysViewModel {
     _gameState.action(ImbueElementCommand(element, false, gameState: _gameState));
   }
 
+  /// Sets the element to waning (half). If it is already waning, uses it.
+  void toggleElementWaning(Elements element) {
+    if (_gameState.elementState[element] == ElementState.half) {
+      _gameState.action(UseElementCommand(element, gameState: _gameState));
+      return;
+    }
+    _gameState.action(ImbueElementCommand(element, true, gameState: _gameState));
+  }
+
   void advanceActivation() {
     if (_gameState.roundState.value != RoundState.playTurns) return;
     for (final item in _gameState.currentList) {
