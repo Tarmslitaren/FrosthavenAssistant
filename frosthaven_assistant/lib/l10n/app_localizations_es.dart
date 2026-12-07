@@ -261,6 +261,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Mostrar recordatorio de objetivo de batalla';
 
   @override
+  String get battleGoalReminder =>
+      'Recordad elegir vuestros objetivos de batalla.';
+
+  @override
   String get settingsShowCustomContent => 'Mostrar contenido personalizado';
 
   @override

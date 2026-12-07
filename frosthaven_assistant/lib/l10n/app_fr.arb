@@ -76,6 +76,7 @@
   "settingsAllyDeckOGGloom": "Deck modificateurs allié dans Gloomhaven orig.",
   "settingsShowScenarioNames": "Afficher les noms de scénarios",
   "settingsShowBattleGoalReminder": "Afficher le rappel d'objectif de combat",
+  "battleGoalReminder": "N'oubliez pas de choisir vos objectifs de combat.",
   "settingsShowCustomContent": "Afficher le contenu personnalisé",
   "settingsShowSections": "Afficher les sections dans l'écran principal",
   "settingsShowReminders": "Afficher les rappels de règles spéciales",

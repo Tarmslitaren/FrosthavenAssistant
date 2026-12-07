@@ -76,6 +76,7 @@
   "settingsAllyDeckOGGloom": "Mazo modificadores aliado en Gloomhaven orig.",
   "settingsShowScenarioNames": "Mostrar nombres de escenarios",
   "settingsShowBattleGoalReminder": "Mostrar recordatorio de objetivo de batalla",
+  "battleGoalReminder": "Recordad elegir vuestros objetivos de batalla.",
   "settingsShowCustomContent": "Mostrar contenido personalizado",
   "settingsShowSections": "Mostrar secciones en la pantalla principal",
   "settingsShowReminders": "Mostrar recordatorios de reglas especiales",

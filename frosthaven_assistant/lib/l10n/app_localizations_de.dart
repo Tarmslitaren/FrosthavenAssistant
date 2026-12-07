@@ -264,6 +264,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get settingsShowBattleGoalReminder => 'Kampfziel-Erinnerung anzeigen';
 
   @override
+  String get battleGoalReminder => 'Denkt daran, eure Kampfziele zu wählen.';
+
+  @override
   String get settingsShowCustomContent => 'Benutzerdefinierte Inhalte anzeigen';
 
   @override

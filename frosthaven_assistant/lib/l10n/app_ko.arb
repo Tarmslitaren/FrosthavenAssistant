@@ -76,6 +76,7 @@
   "settingsAllyDeckOGGloom": "원본 Gloomhaven 동맹 수정 덱",
   "settingsShowScenarioNames": "시나리오 이름 표시",
   "settingsShowBattleGoalReminder": "전투 목표 알림 표시",
+  "battleGoalReminder": "전투 목표를 선택하는 것을 잊지 마세요.",
   "settingsShowCustomContent": "커스텀 컨텐츠 표시",
   "settingsShowSections": "메인 화면 섹션 표시",
   "settingsShowReminders": "특수 규칙 알림 표시",

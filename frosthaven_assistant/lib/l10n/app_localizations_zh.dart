@@ -258,6 +258,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsShowBattleGoalReminder => '显示战斗目标提醒';
 
   @override
+  String get battleGoalReminder => '记得选择你们的战斗目标。';
+
+  @override
   String get settingsShowCustomContent => '显示自定义内容';
 
   @override
@@ -1368,6 +1371,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get settingsShowBattleGoalReminder => '顯示戰鬥目標提醒';
+
+  @override
+  String get battleGoalReminder => '記得選擇你們的戰鬥目標。';
 
   @override
   String get settingsShowCustomContent => '顯示自訂內容';

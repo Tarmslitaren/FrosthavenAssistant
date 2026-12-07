@@ -9,6 +9,7 @@ import 'package:frosthaven_assistant/Resource/settings.dart';
 import 'package:frosthaven_assistant/Resource/state/game_state.dart';
 import 'package:frosthaven_assistant_server/game_server.dart';
 
+import '../../Resource/locale_utils.dart';
 import '../../l10n/app_localizations.dart';
 import '../service_locator.dart';
 import 'communication.dart';
@@ -35,7 +36,7 @@ class Server extends GameServer {
   AppLocalizations get _l10n {
     final code = _settings.locale.value;
     try {
-      return lookupAppLocalizations(Locale(code));
+      return lookupAppLocalizations(parseLocale(code));
     } catch (_) {
       return lookupAppLocalizations(const Locale('en'));
     }

@@ -9,6 +9,7 @@ import 'package:frosthaven_assistant/services/network/network.dart';
 import 'package:frosthaven_assistant_server/game_server.dart';
 
 import '../../Resource/game_event.dart';
+import '../../Resource/locale_utils.dart';
 import '../../Resource/settings.dart';
 import '../../Resource/state/game_state.dart';
 import '../../l10n/app_localizations.dart';
@@ -36,7 +37,7 @@ class Client {
   AppLocalizations get _l10n {
     final code = _settings.locale.value;
     try {
-      return lookupAppLocalizations(Locale(code));
+      return lookupAppLocalizations(parseLocale(code));
     } catch (_) {
       return lookupAppLocalizations(const Locale('en'));
     }

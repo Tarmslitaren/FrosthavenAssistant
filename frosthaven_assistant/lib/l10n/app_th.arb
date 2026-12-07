@@ -76,6 +76,7 @@
   "settingsAllyDeckOGGloom": "สำรับตัวปรับแต่งพันธมิตรใน Gloomhaven ดั้งเดิม",
   "settingsShowScenarioNames": "แสดงชื่อฉาก",
   "settingsShowBattleGoalReminder": "แสดงตัวเตือนเป้าหมายการต่อสู้",
+  "battleGoalReminder": "อย่าลืมเลือกเป้าหมายการต่อสู้ของคุณ",
   "settingsShowCustomContent": "แสดงเนื้อหาที่กำหนดเอง",
   "settingsShowSections": "แสดงส่วนในหน้าจอหลัก",
   "settingsShowReminders": "แสดงตัวเตือนกฎพิเศษ",

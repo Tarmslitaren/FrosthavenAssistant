@@ -262,6 +262,9 @@ class AppLocalizationsRu extends AppLocalizations {
       'Показывать напоминание о цели битвы';
 
   @override
+  String get battleGoalReminder => 'Не забудьте выбрать цели битвы.';
+
+  @override
   String get settingsShowCustomContent => 'Показывать пользовательский контент';
 
   @override

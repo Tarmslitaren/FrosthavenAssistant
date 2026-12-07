@@ -76,6 +76,7 @@
   "settingsAllyDeckOGGloom": "Колода модификаторов союзника в оригинальном Gloomhaven",
   "settingsShowScenarioNames": "Показывать названия сценариев",
   "settingsShowBattleGoalReminder": "Показывать напоминание о цели битвы",
+  "battleGoalReminder": "Не забудьте выбрать цели битвы.",
   "settingsShowCustomContent": "Показывать пользовательский контент",
   "settingsShowSections": "Показывать секции на главном экране",
   "settingsShowReminders": "Показывать напоминания особых правил",

@@ -262,6 +262,9 @@ class AppLocalizationsPl extends AppLocalizations {
       'Pokaż przypomnienie o celu bitewnym';
 
   @override
+  String get battleGoalReminder => 'Pamiętajcie o wyborze celów bitewnych.';
+
+  @override
   String get settingsShowCustomContent => 'Pokaż zawartość niestandardową';
 
   @override

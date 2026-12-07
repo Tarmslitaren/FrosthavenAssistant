@@ -15,6 +15,7 @@ import 'package:window_manager/window_manager.dart';
 
 import 'Layout/idle_dimmer.dart';
 import 'Resource/game_data.dart';
+import 'Resource/locale_utils.dart';
 import 'Resource/theme_switcher.dart';
 import 'l10n/app_localizations.dart';
 import 'services/linux_font_loader.dart';
@@ -129,11 +130,6 @@ Future<void> main() async {
   );
 }
 
-Locale _parseLocale(String code) {
-  final parts = code.split('_');
-  return parts.length == 2 ? Locale(parts[0], parts[1]) : Locale(parts[0]);
-}
-
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
@@ -188,7 +184,7 @@ class MyApp extends StatelessWidget {
           Locale('zh', 'Hant'),
           Locale('th'),
         ],
-        locale: _parseLocale(locale),
+        locale: parseLocale(locale),
         builder: (context, child) {
           if (child == null) {
             return const SizedBox.shrink();

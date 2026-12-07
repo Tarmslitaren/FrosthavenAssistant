@@ -258,6 +258,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get settingsShowBattleGoalReminder => '전투 목표 알림 표시';
 
   @override
+  String get battleGoalReminder => '전투 목표를 선택하는 것을 잊지 마세요.';
+
+  @override
   String get settingsShowCustomContent => '커스텀 컨텐츠 표시';
 
   @override

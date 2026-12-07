@@ -260,6 +260,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get settingsShowBattleGoalReminder => 'แสดงตัวเตือนเป้าหมายการต่อสู้';
 
   @override
+  String get battleGoalReminder => 'อย่าลืมเลือกเป้าหมายการต่อสู้ของคุณ';
+
+  @override
   String get settingsShowCustomContent => 'แสดงเนื้อหาที่กำหนดเอง';
 
   @override

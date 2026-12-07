@@ -261,6 +261,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Afficher le rappel d\'objectif de combat';
 
   @override
+  String get battleGoalReminder =>
+      'N\'oubliez pas de choisir vos objectifs de combat.';
+
+  @override
   String get settingsShowCustomContent => 'Afficher le contenu personnalisé';
 
   @override

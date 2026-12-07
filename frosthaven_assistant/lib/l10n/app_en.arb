@@ -115,6 +115,7 @@
   "settingsAllyDeckOGGloom": "Use Ally Attack Modifier Deck in OG Gloomhaven",
   "settingsShowScenarioNames": "Show Scenario names in list",
   "settingsShowBattleGoalReminder": "Show Battle Goal Reminder",
+  "battleGoalReminder": "Remember to choose your Battle Goals.",
   "settingsShowCustomContent": "Show Custom Content",
   "settingsShowSections": "Show Sections in Main Screen",
   "settingsShowReminders": "Show Round Special Rule Reminders",

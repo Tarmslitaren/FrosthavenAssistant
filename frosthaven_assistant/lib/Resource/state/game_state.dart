@@ -22,6 +22,7 @@ import '../../services/service_locator.dart';
 import '../action_handler.dart';
 import '../card_stack.dart';
 import '../commands/add_standee_command.dart';
+import '../commands/command_l10n.dart';
 import '../enums.dart';
 import '../game_data.dart';
 import '../game_event.dart';
