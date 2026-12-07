@@ -142,6 +142,7 @@ This will walk you through app installation through your first scenario.
 | Shift+Tab | Undo the most recent activation step |
 | Space | Trigger draw-or-next-round |
 | 1-6 | Toggle the six elements: fire, ice, air, earth, light, dark |
+| Shift+1-6 | Set the corresponding element to waning (press again to clear it) |
 
 ## Connection Usage
 

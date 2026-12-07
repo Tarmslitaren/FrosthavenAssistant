@@ -81,6 +81,24 @@ class GlobalHotkeys extends StatelessWidget {
         const _NoTextFieldActivator(
           SingleActivator(LogicalKeyboardKey.digit6),
         ): () => vm.toggleElement(Elements.dark),
+        const _NoTextFieldActivator(
+          SingleActivator(LogicalKeyboardKey.digit1, shift: true),
+        ): () => vm.toggleElementWaning(Elements.fire),
+        const _NoTextFieldActivator(
+          SingleActivator(LogicalKeyboardKey.digit2, shift: true),
+        ): () => vm.toggleElementWaning(Elements.ice),
+        const _NoTextFieldActivator(
+          SingleActivator(LogicalKeyboardKey.digit3, shift: true),
+        ): () => vm.toggleElementWaning(Elements.air),
+        const _NoTextFieldActivator(
+          SingleActivator(LogicalKeyboardKey.digit4, shift: true),
+        ): () => vm.toggleElementWaning(Elements.earth),
+        const _NoTextFieldActivator(
+          SingleActivator(LogicalKeyboardKey.digit5, shift: true),
+        ): () => vm.toggleElementWaning(Elements.light),
+        const _NoTextFieldActivator(
+          SingleActivator(LogicalKeyboardKey.digit6, shift: true),
+        ): () => vm.toggleElementWaning(Elements.dark),
       },
       child: child,
     );

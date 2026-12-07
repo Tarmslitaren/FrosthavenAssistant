@@ -58,6 +58,36 @@ void main() {
     });
   });
 
+  group('GlobalHotkeysViewModel.toggleElementWaning', () {
+    test('sets inert element to half', () {
+      final gs = getIt<GameState>();
+      expect(gs.elementState[Elements.air], ElementState.inert);
+      makeVm().toggleElementWaning(Elements.air);
+      expect(gs.elementState[Elements.air], ElementState.half);
+      gs.undo();
+    });
+
+    test('sets full element to half', () {
+      final gs = getIt<GameState>();
+      makeVm().toggleElement(Elements.light); // inert → full
+      expect(gs.elementState[Elements.light], ElementState.full);
+      makeVm().toggleElementWaning(Elements.light); // full → half
+      expect(gs.elementState[Elements.light], ElementState.half);
+      gs.undo();
+      gs.undo();
+    });
+
+    test('uses element when already half', () {
+      final gs = getIt<GameState>();
+      makeVm().toggleElementWaning(Elements.dark); // inert → half
+      expect(gs.elementState[Elements.dark], ElementState.half);
+      makeVm().toggleElementWaning(Elements.dark); // half → inert
+      expect(gs.elementState[Elements.dark], ElementState.inert);
+      gs.undo();
+      gs.undo();
+    });
+  });
+
   group('GlobalHotkeysViewModel.invokeDrawOrNextRound', () {
     test('returns blocked message when no characters', () {
       final msg = makeVm().invokeDrawOrNextRound();
