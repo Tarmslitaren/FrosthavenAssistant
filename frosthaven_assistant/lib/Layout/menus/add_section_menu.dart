@@ -52,8 +52,9 @@ class AddSectionMenuState extends State<AddSectionMenu> {
     if (scenarios != null) {
       _foundScenarios = scenarios;
     }
-    _foundScenarios =
-        _foundScenarios.where((element) => !element.contains("spawn")).toList();
+    _foundScenarios = _foundScenarios
+        .where((element) => !element.contains("spawn"))
+        .toList();
     _foundScenarios.sort((a, b) {
       int? aNr = GameMethods.findNrFromScenarioName(a);
       int? bNr = GameMethods.findNrFromScenarioName(b);
@@ -74,19 +75,31 @@ class AddSectionMenuState extends State<AddSectionMenu> {
     List<String> results = [];
     if (enteredKeyword.isEmpty) {
       // if the search field is empty or only contains white-space, we'll display all
-      results = _gameData.modelData.value[_gameState.currentCampaign.value]!
-          .scenarios[_gameState.scenario.value]!.sections
-          .map((e) => e.name)
-          .toList();
+      results =
+          _gameData
+              .modelData
+              .value[_gameState.currentCampaign.value]
+              ?.scenarios[_gameState.scenario.value]
+              ?.sections
+              .map((e) => e.name)
+              .toList() ??
+          [];
       results = results.where((element) => !element.contains("spawn")).toList();
     } else {
-      results = _gameData.modelData.value[_gameState.currentCampaign.value]!
-          .scenarios[_gameState.scenario.value]!.sections
-          .map((e) => e.name)
-          .toList()
-          .where((user) =>
-              user.toLowerCase().contains(enteredKeyword.toLowerCase()))
-          .toList();
+      results =
+          _gameData
+              .modelData
+              .value[_gameState.currentCampaign.value]
+              ?.scenarios[_gameState.scenario.value]
+              ?.sections
+              .map((e) => e.name)
+              .toList()
+              .where(
+                (user) =>
+                    user.toLowerCase().contains(enteredKeyword.toLowerCase()),
+              )
+              .toList() ??
+          [];
       results = results.where((element) => !element.contains("spawn")).toList();
       results.sort((a, b) {
         int? aNr = GameMethods.findNrFromScenarioName(a);
@@ -108,69 +121,76 @@ class AddSectionMenuState extends State<AddSectionMenu> {
   @override
   Widget build(BuildContext context) {
     return MenuCard(
-        cardMargin: const EdgeInsets.all(2),
-        child: Column(
-          children: [
-            const SizedBox(
-              height: 20,
-            ),
-            Container(
-              margin: const EdgeInsets.symmetric(horizontal: 10),
-              child: TextField(
-                controller: _controller,
-                keyboardType: _settings.softNumpadInput.value
-                    ? TextInputType.none
-                    : TextInputType.text,
-                onChanged: (value) => _runFilter(value),
-                onTap: () {
-                  _controller.clear();
-                  if (_settings.softNumpadInput.value) {
-                    openDialog(
-                        context,
-                        NumpadMenu(
-                            controller: _controller,
-                            maxLength: _kNumpadMaxLength,
-                            onChange: (String value) {
-                              _runFilter(value);
-                            }));
-                  }
-                },
-                decoration: InputDecoration(
-                    labelText:
-                        _gameState.scenario.value == "#Random Dungeon"
-                            ? AppLocalizations.of(context)!.menuAddRandomDungeonCard
-                            : AppLocalizations.of(context)!.menuAddSection,
-                    suffixIcon: const Icon(Icons.search)),
+      cardMargin: const EdgeInsets.all(2),
+      child: Column(
+        children: [
+          const SizedBox(height: 20),
+          Container(
+            margin: const EdgeInsets.symmetric(horizontal: 10),
+            child: TextField(
+              controller: _controller,
+              keyboardType: _settings.softNumpadInput.value
+                  ? TextInputType.none
+                  : TextInputType.text,
+              onChanged: (value) => _runFilter(value),
+              onTap: () {
+                _controller.clear();
+                if (_settings.softNumpadInput.value) {
+                  openDialog(
+                    context,
+                    NumpadMenu(
+                      controller: _controller,
+                      maxLength: _kNumpadMaxLength,
+                      onChange: (String value) {
+                        _runFilter(value);
+                      },
+                    ),
+                  );
+                }
+              },
+              decoration: InputDecoration(
+                labelText: _gameState.scenario.value == "#Random Dungeon"
+                    ? AppLocalizations.of(context)!.menuAddRandomDungeonCard
+                    : AppLocalizations.of(context)!.menuAddSection,
+                suffixIcon: const Icon(Icons.search),
               ),
             ),
-            const SizedBox(
-              height: 20,
-            ),
-            FilteredListView(
-              items: _foundScenarios,
-              itemBuilder: (context, index) => ListTile(
-                title: Text(_foundScenarios[index],
-                    style: TextStyle(
-                        color: _gameState.scenarioSectionsAdded
-                                .contains(_foundScenarios[index])
-                            ? Colors.blueGrey
-                            : Colors.black,
-                        fontSize: kFontSizeTitle)),
-                onTap: () {
-                  if (!_gameState.scenarioSectionsAdded
-                      .contains(_foundScenarios[index])) {
-                    Navigator.pop(context);
-                    _gameState.action(SetScenarioCommand(
-                        _foundScenarios[index], true,
-                        gameState: _gameState));
-                  }
-                },
+          ),
+          const SizedBox(height: 20),
+          FilteredListView(
+            items: _foundScenarios,
+            itemBuilder: (context, index) => ListTile(
+              title: Text(
+                _foundScenarios[index],
+                style: TextStyle(
+                  color:
+                      _gameState.scenarioSectionsAdded.contains(
+                        _foundScenarios[index],
+                      )
+                      ? Colors.blueGrey
+                      : Colors.black,
+                  fontSize: kFontSizeTitle,
+                ),
               ),
+              onTap: () {
+                if (!_gameState.scenarioSectionsAdded.contains(
+                  _foundScenarios[index],
+                )) {
+                  Navigator.pop(context);
+                  _gameState.action(
+                    SetScenarioCommand(
+                      _foundScenarios[index],
+                      true,
+                      gameState: _gameState,
+                    ),
+                  );
+                }
+              },
             ),
-            const SizedBox(
-              height: kMenuCloseButtonSpacing,
-            ),
-          ],
-        ));
+          ),
+          const SizedBox(height: kMenuCloseButtonSpacing),
+        ],
+      ),
+    );
   }
 }
