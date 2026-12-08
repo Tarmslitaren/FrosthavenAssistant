@@ -563,7 +563,7 @@ class ModifierDeck {
     List<ModifierCard> newList = [];
     for (final item in modifierDeckData[deckId] as List) {
       String gfx = item["gfx"];
-      gfx = gfx.replaceAll("-allies", "");
+      gfx = gfx.replaceAll("-Allies", "");
       if (gfx == "curse") {
         newList.add(ModifierCard(CardType.remove, gfx));
       } else if (gfx.contains("enfeeble")) {
