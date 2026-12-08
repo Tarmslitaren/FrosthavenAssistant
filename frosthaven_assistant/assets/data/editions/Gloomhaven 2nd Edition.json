@@ -20261,6 +20261,7 @@
       }
     },
     "#67 Temple of the Eclipse": {
+      "initialMessage": "In case you are here for Personal Quest 12, 'Implement of Light', there is an error on the card. 'Hero's Mausoleum' is Scenario 65. Lock 67 again, if it has been unlocked due to Personal Quest 12 only, and unlock Scenario 65 instead.",
       "monsters": [
         "The Colorless (2e)",
         "Ancient Artillery (2e)",
