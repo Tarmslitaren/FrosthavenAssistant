@@ -3,7 +3,6 @@ import 'dart:developer';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-import 'package:format/format.dart';
 
 import '../service_locator.dart';
 import 'connection.dart';
@@ -57,7 +56,6 @@ class StateEnvelope {
 class Communication {
   static const beginning = "S3nD:";
   static const end = "[EOM]";
-  final messageTemplate = "$beginning{}$end";
   final Connection _connection;
 
   Communication({Connection? connection})
@@ -146,6 +144,6 @@ class Communication {
   }
 
   String _composeMessageFrom(String data) {
-    return messageTemplate.format(data);
+    return "$beginning$data$end";
   }
 }

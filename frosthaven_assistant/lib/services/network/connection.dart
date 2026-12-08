@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'dart:developer';
 import 'dart:io';
 
-import 'package:format/format.dart';
 
 class Connection {
   static const Duration _lookupTimeout = Duration(seconds: 5);
@@ -128,8 +127,7 @@ class Connection {
       return true;
     } catch (e) {
       // Close the socket, as something is completely wrong with it
-      log('Unexpected exception in determining socket closure: \'{}\''
-          .format(e.toString()));
+      log('Unexpected exception in determining socket closure: \'$e\'');
 
       return true;
     }
