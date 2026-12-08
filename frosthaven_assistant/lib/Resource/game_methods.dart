@@ -108,7 +108,8 @@ class GameMethods {
     final rule = gs.scenarioSpecialRules.firstWhereOrNull(
       (rule) => rule.type == "InactiveMonster" && rule.name == monsterId,
     );
-    if (rule != null && rule.list.contains(gs.round.value)) {
+    if (rule != null &&
+        (rule.list.first == -1 || rule.list.contains(gs.round.value))) {
       return true;
     }
     return false;

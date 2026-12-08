@@ -18422,6 +18422,13 @@
       ],
       "special": [
         {
+          "type": "InactiveMonster",
+          "list": [
+            -1
+          ],
+          "name": "The Prime Demon (2e)"
+        },
+        {
           "type": "Escort",
           "name": "Door",
           "health": "10+(2xL)"
@@ -18517,6 +18524,13 @@
         "Wind Demon (2e)"
       ],
       "special": [
+        {
+          "type": "InactiveMonster",
+          "list": [
+            -1
+          ],
+          "name": "The Prime Demon (2e)"
+        },
         {
           "type": "Escort",
           "name": "Door",
