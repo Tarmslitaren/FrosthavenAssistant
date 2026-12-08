@@ -22,5 +22,12 @@ MACOS_ZIP="X-Haven Assistant $VERSION macOS.zip"
 rm -f "$MACOS_ZIP"
 (cd "build/macos/Build/Products/Release" && zip -r "$SCRIPT_DIR/$MACOS_ZIP" "X-Haven Assistant.app")
 
+echo "==> Uploading debug symbols to Sentry..."
+if [ -n "$SENTRY_AUTH_TOKEN" ] || [ -f sentry.properties ]; then
+    dart run sentry_dart_plugin || echo "Warning: symbol upload failed. The build itself is fine."
+else
+    echo "Warning: no SENTRY_AUTH_TOKEN or sentry.properties, symbols not uploaded."
+fi
+
 echo "==> Done."
 echo "    macOS: $MACOS_ZIP"

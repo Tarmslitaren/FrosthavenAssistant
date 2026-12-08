@@ -23,6 +23,15 @@ if exist "%WIN_ZIP%" del "%WIN_ZIP%"
 powershell -Command "Compress-Archive -Path 'build\windows\x64\runner\Release' -DestinationPath '%WIN_ZIP%'"
 if errorlevel 1 goto :error
 
+echo =^> Uploading debug symbols to Sentry...
+if not defined SENTRY_AUTH_TOKEN if not exist sentry.properties (
+    echo Warning: no SENTRY_AUTH_TOKEN or sentry.properties, symbols not uploaded.
+    goto :done
+)
+call dart run sentry_dart_plugin
+if errorlevel 1 echo Warning: symbol upload failed. The build itself is fine.
+
+:done
 echo =^> Done.
 echo     Windows: %WIN_ZIP%
 exit /b 0

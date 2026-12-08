@@ -1,5 +1,6 @@
 # Local secrets (never commit)
 dart_defines.json
+sentry.properties
 
 # Miscellaneous
 *.class

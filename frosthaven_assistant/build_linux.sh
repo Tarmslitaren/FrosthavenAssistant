@@ -22,5 +22,12 @@ LINUX_ZIP="X-Haven Assistant $VERSION Linux.zip"
 rm -f "$LINUX_ZIP"
 (cd "build/linux/x64/release" && zip -r "$SCRIPT_DIR/$LINUX_ZIP" "bundle")
 
+echo "==> Uploading debug symbols to Sentry..."
+if [ -n "$SENTRY_AUTH_TOKEN" ] || [ -f sentry.properties ]; then
+    dart run sentry_dart_plugin || echo "Warning: symbol upload failed. The build itself is fine."
+else
+    echo "Warning: no SENTRY_AUTH_TOKEN or sentry.properties, symbols not uploaded."
+fi
+
 echo "==> Done."
 echo "    Linux: $LINUX_ZIP"
