@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:frosthaven_assistant/l10n/app_localizations.dart';
 import 'package:frosthaven_assistant/Layout/CharacterWidget/character_widget.dart';
 import 'package:frosthaven_assistant/Layout/menus/StatusMenu/status_menu.dart';
 import 'package:frosthaven_assistant/Resource/commands/add_character_command.dart';
@@ -25,9 +26,11 @@ void main() {
 
   Future<void> pumpCharacterWidget(WidgetTester tester) async {
     final originalOnError = FlutterError.onError;
-    FlutterError.onError = ignoreOverflowErrors;
+    FlutterError.onError = ignoringOverflowErrors(FlutterError.onError);
     await tester.pumpWidget(
       MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: SingleChildScrollView(
             child: const CharacterWidget(characterId: 'Blinkblade'),
@@ -56,7 +59,7 @@ void main() {
       WidgetTester tester,
     ) async {
       final originalOnError = FlutterError.onError;
-      FlutterError.onError = ignoreOverflowErrors;
+      FlutterError.onError = ignoringOverflowErrors(FlutterError.onError);
       await pumpCharacterWidget(tester);
       await tester.tap(find.byType(InkWell).first);
       await tester.pump();
@@ -69,9 +72,11 @@ void main() {
       WidgetTester tester,
     ) async {
       final originalOnError = FlutterError.onError;
-      FlutterError.onError = ignoreOverflowErrors;
+      FlutterError.onError = ignoringOverflowErrors(FlutterError.onError);
       await tester.pumpWidget(
         const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(body: CharacterWidget(characterId: 'NonExistent')),
         ),
       );
@@ -89,9 +94,11 @@ void main() {
       DrawCommand(gameState: gs).execute();
       TurnDoneCommand('Blinkblade', gameState: gs).execute();
       final originalOnError = FlutterError.onError;
-      FlutterError.onError = ignoreOverflowErrors;
+      FlutterError.onError = ignoringOverflowErrors(FlutterError.onError);
       await tester.pumpWidget(
         const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
             body: SingleChildScrollView(
               child: CharacterWidget(characterId: 'Blinkblade'),
@@ -118,9 +125,11 @@ void main() {
       // Draw changes roundState to playTurns, triggering buildWithHealthWheel path
       DrawCommand(gameState: getIt<GameState>()).execute();
       final originalOnError = FlutterError.onError;
-      FlutterError.onError = ignoreOverflowErrors;
+      FlutterError.onError = ignoringOverflowErrors(FlutterError.onError);
       await tester.pumpWidget(
         const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
             body: SingleChildScrollView(
               child: CharacterWidget(characterId: 'Blinkblade'),

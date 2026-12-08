@@ -15,7 +15,7 @@ void main() {
       {String saveName = 'TestSave', bool saveOnly = false}) async {
     final originalOnError = FlutterError.onError;
     addTearDown(() => FlutterError.onError = originalOnError);
-    FlutterError.onError = ignoreOverflowErrors;
+    FlutterError.onError = ignoringOverflowErrors(FlutterError.onError);
     await tester.pumpWidget(
       MaterialApp(
         localizationsDelegates: const [
@@ -29,10 +29,10 @@ void main() {
             onPressed: () {
               showDialog(
                 context: context,
-                builder: (context) => SaveModalMenu(
+                builder: (context) => Dialog(child: SaveModalMenu(
                   saveName: saveName,
                   saveOnly: saveOnly,
-                ),
+                )),
               );
             },
             child: const Text('Open'),

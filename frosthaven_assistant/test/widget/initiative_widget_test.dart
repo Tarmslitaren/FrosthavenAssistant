@@ -28,7 +28,7 @@ void main() {
 
   Future<void> pumpWidget(WidgetTester tester, Character character) async {
     final originalOnError = FlutterError.onError;
-    FlutterError.onError = ignoreOverflowErrors;
+    FlutterError.onError = ignoringOverflowErrors(FlutterError.onError);
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(

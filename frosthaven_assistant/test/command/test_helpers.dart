@@ -84,28 +84,18 @@ Widget testApp(Widget home) => MaterialApp(
       home: home,
     );
 
-void ignoreOverflowErrors(
-  FlutterErrorDetails details, {
-  bool forceReport = false,
-}) {
-  bool ifIsOverflowError = false;
-  bool isUnableToLoadAsset = false;
-
-  // Detect overflow error.
-  var exception = details.exception;
-  if (exception is FlutterError) {
-    ifIsOverflowError = !exception.diagnostics.any(
-      (e) => e.value.toString().startsWith("A RenderFlex overflowed by"),
-    );
-    isUnableToLoadAsset = !exception.diagnostics.any(
-      (e) => e.value.toString().startsWith("Unable to load asset"),
-    );
-  }
-
-  // Ignore if is overflow error.
-  if (ifIsOverflowError || isUnableToLoadAsset) {
-    debugPrint('Ignored Error');
-  } else {
-    FlutterError.dumpErrorToConsole(details, forceReport: forceReport);
-  }
+/// An error handler for widget tests that drops layout overflows and missing
+/// assets, and passes every other error on to [next] so that the test fails.
+///
+/// Use as `FlutterError.onError = ignoringOverflowErrors(FlutterError.onError);`
+FlutterExceptionHandler ignoringOverflowErrors(FlutterExceptionHandler? next) {
+  return (FlutterErrorDetails details) {
+    final message = details.exceptionAsString();
+    if (message.startsWith('A RenderFlex overflowed by') ||
+        message.startsWith('Unable to load asset')) {
+      debugPrint('Ignored Error');
+      return;
+    }
+    next?.call(details);
+  };
 }

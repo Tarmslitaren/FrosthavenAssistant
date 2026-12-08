@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:frosthaven_assistant/l10n/app_localizations.dart';
 import 'package:frosthaven_assistant/Layout/MonsterAbilityCardWidget/monster_ability_card_widget.dart';
 import 'package:frosthaven_assistant/Layout/menus/AbilityCardsMenu/ability_cards_menu.dart';
 import 'package:frosthaven_assistant/Resource/commands/add_monster_command.dart';
@@ -32,9 +33,11 @@ void main() {
 
   Future<void> pumpWidget(WidgetTester tester, Monster monster) async {
     final originalOnError = FlutterError.onError;
-    FlutterError.onError = ignoreOverflowErrors;
+    FlutterError.onError = ignoringOverflowErrors(FlutterError.onError);
     await tester.pumpWidget(
       MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: MonsterAbilityCardWidget(data: monster),
         ),
@@ -64,9 +67,11 @@ void main() {
         (WidgetTester tester) async {
       final monster = getZealot();
       final originalOnError = FlutterError.onError;
-      FlutterError.onError = ignoreOverflowErrors;
+      FlutterError.onError = ignoringOverflowErrors(FlutterError.onError);
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
             body: MonsterAbilityCardWidget(data: monster),
           ),
@@ -76,7 +81,7 @@ void main() {
       FlutterError.onError = originalOnError;
 
       final originalOnError2 = FlutterError.onError;
-      FlutterError.onError = ignoreOverflowErrors;
+      FlutterError.onError = ignoringOverflowErrors(FlutterError.onError);
       await tester.tap(find.byType(InkWell).first);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
@@ -105,9 +110,11 @@ void main() {
       expect(gameState.roundState.value, RoundState.playTurns);
 
       final originalOnError = FlutterError.onError;
-      FlutterError.onError = ignoreOverflowErrors;
+      FlutterError.onError = ignoringOverflowErrors(FlutterError.onError);
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
             body: MonsterAbilityCardWidget(data: monster),
           ),
@@ -120,7 +127,7 @@ void main() {
 
       // Cleanup: advance past the 600ms AnimatedSwitcher timer from NextRoundCommand
       final originalOnError2 = FlutterError.onError;
-      FlutterError.onError = ignoreOverflowErrors;
+      FlutterError.onError = ignoringOverflowErrors(FlutterError.onError);
       NextRoundCommand(
               gameState: getIt<GameState>(),
               gameData: getIt<GameData>(),
@@ -136,7 +143,7 @@ void main() {
       await pumpWidget(tester, monster);
 
       final originalOnError = FlutterError.onError;
-      FlutterError.onError = ignoreOverflowErrors;
+      FlutterError.onError = ignoringOverflowErrors(FlutterError.onError);
       await tester.tap(find.byType(InkWell).first, warnIfMissed: false);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));

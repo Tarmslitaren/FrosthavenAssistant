@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:frosthaven_assistant/l10n/app_localizations.dart';
 import 'package:frosthaven_assistant/Layout/MonsterStatCardWidget/monster_stat_card_widget.dart';
 import 'package:frosthaven_assistant/Layout/menus/add_standee_menu.dart';
 import 'package:frosthaven_assistant/Layout/menus/stat_card_zoom.dart';
@@ -33,9 +34,11 @@ void main() {
 
   Future<void> pumpStatCard(WidgetTester tester) async {
     final originalOnError = FlutterError.onError;
-    FlutterError.onError = ignoreOverflowErrors;
+    FlutterError.onError = ignoringOverflowErrors(FlutterError.onError);
     await tester.pumpWidget(
       MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: SingleChildScrollView(
             child: MonsterStatCardWidget(data: getZealot()),
@@ -68,7 +71,7 @@ void main() {
     testWidgets('tapping add button opens AddStandeeMenu or adds standee',
         (WidgetTester tester) async {
       final originalOnError = FlutterError.onError;
-      FlutterError.onError = ignoreOverflowErrors;
+      FlutterError.onError = ignoringOverflowErrors(FlutterError.onError);
       await pumpStatCard(tester);
       // Tap the first add (normal) button
       await tester.tap(find.byType(IconButton).first);
@@ -81,7 +84,7 @@ void main() {
 
     testWidgets('double tap opens StatCardZoom', (WidgetTester tester) async {
       final originalOnError = FlutterError.onError;
-      FlutterError.onError = ignoreOverflowErrors;
+      FlutterError.onError = ignoringOverflowErrors(FlutterError.onError);
       await pumpStatCard(tester);
       // Double tap the GestureDetector wrapping buildCard
       await tester.tap(find.byType(GestureDetector).first);
@@ -108,7 +111,7 @@ void main() {
     testWidgets('tapping elite add button opens AddStandeeMenu for elite',
         (WidgetTester tester) async {
       final originalOnError = FlutterError.onError;
-      FlutterError.onError = ignoreOverflowErrors;
+      FlutterError.onError = ignoringOverflowErrors(FlutterError.onError);
       await pumpStatCard(tester);
       // Elite add button is the second IconButton
       await tester.tap(find.byType(IconButton).last);
@@ -179,7 +182,7 @@ void main() {
         (WidgetTester tester) async {
       final originalOnError = FlutterError.onError;
       addTearDown(() => FlutterError.onError = originalOnError);
-      FlutterError.onError = ignoreOverflowErrors;
+      FlutterError.onError = ignoringOverflowErrors(FlutterError.onError);
       final zealot = getZealot();
 
       // With count > 2 available standees and none added, tapping opens menu
@@ -222,12 +225,14 @@ void main() {
 
     Future<void> pumpArtilleryCard(WidgetTester tester) async {
       final originalOnError = FlutterError.onError;
-      FlutterError.onError = ignoreOverflowErrors;
+      FlutterError.onError = ignoringOverflowErrors(FlutterError.onError);
       final monster = getIt<GameState>()
           .currentList
           .firstWhere((e) => e.id == 'Ancient Artillery (FH)') as Monster;
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
             body: SingleChildScrollView(
               child: MonsterStatCardWidget(data: monster),

@@ -22,7 +22,7 @@ void main() {
   Future<void> pumpMenu(WidgetTester tester) async {
     final originalOnError = FlutterError.onError;
     addTearDown(() => FlutterError.onError = originalOnError);
-    FlutterError.onError = ignoreOverflowErrors;
+    FlutterError.onError = ignoringOverflowErrors(FlutterError.onError);
     // Use a card from the hidePool (always initialized by LootDeck._initPools)
     final card = getIt<GameState>().lootDeck.hidePool.first;
     await tester.pumpWidget(

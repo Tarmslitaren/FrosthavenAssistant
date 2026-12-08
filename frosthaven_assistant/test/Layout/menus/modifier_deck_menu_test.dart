@@ -31,7 +31,7 @@ void main() {
 
   Future<void> pumpMenu(WidgetTester tester) async {
     final originalOnError = FlutterError.onError;
-    FlutterError.onError = ignoreOverflowErrors;
+    FlutterError.onError = ignoringOverflowErrors(FlutterError.onError);
     await tester.pumpWidget(
       MaterialApp(
         localizationsDelegates: const [
@@ -305,7 +305,7 @@ void main() {
 
     Future<void> pumpCharacterMenu(WidgetTester tester) async {
       final originalOnError = FlutterError.onError;
-      FlutterError.onError = ignoreOverflowErrors;
+      FlutterError.onError = ignoringOverflowErrors(FlutterError.onError);
       await tester.pumpWidget(
         MaterialApp(
           localizationsDelegates: const [
@@ -401,7 +401,7 @@ void main() {
 
       final originalOnError = FlutterError.onError;
       addTearDown(() => FlutterError.onError = originalOnError);
-      FlutterError.onError = ignoreOverflowErrors;
+      FlutterError.onError = ignoringOverflowErrors(FlutterError.onError);
       await tester.pumpWidget(
         MaterialApp(
           localizationsDelegates: const [
@@ -461,7 +461,7 @@ void main() {
     Future<void> pumpAlliesMenu(WidgetTester tester) async {
       final originalOnError = FlutterError.onError;
       addTearDown(() => FlutterError.onError = originalOnError);
-      FlutterError.onError = ignoreOverflowErrors;
+      FlutterError.onError = ignoringOverflowErrors(FlutterError.onError);
       await tester.pumpWidget(
         MaterialApp(
           localizationsDelegates: const [

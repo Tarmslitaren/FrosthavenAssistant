@@ -44,7 +44,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     final originalOnError = FlutterError.onError;
     addTearDown(() => FlutterError.onError = originalOnError);
-    FlutterError.onError = ignoreOverflowErrors;
+    FlutterError.onError = ignoringOverflowErrors(FlutterError.onError);
     await tester.pumpWidget(
       MaterialApp(
         localizationsDelegates: const [
@@ -143,7 +143,7 @@ void main() {
       await pumpMenu(tester);
       await scrollAndTap(tester, find.text('Add Monsters'));
       final originalOnError = FlutterError.onError;
-      FlutterError.onError = ignoreOverflowErrors;
+      FlutterError.onError = ignoringOverflowErrors(FlutterError.onError);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       FlutterError.onError = originalOnError;
@@ -156,7 +156,7 @@ void main() {
       await pumpMenu(tester);
       await scrollAndTap(tester, find.text('Set Level'));
       final originalOnError = FlutterError.onError;
-      FlutterError.onError = ignoreOverflowErrors;
+      FlutterError.onError = ignoringOverflowErrors(FlutterError.onError);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       FlutterError.onError = originalOnError;
@@ -260,7 +260,7 @@ void main() {
       await pumpMenu(tester);
       await scrollAndTap(tester, find.text('Settings'));
       final originalOnError = FlutterError.onError;
-      FlutterError.onError = ignoreOverflowErrors;
+      FlutterError.onError = ignoringOverflowErrors(FlutterError.onError);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       FlutterError.onError = originalOnError;

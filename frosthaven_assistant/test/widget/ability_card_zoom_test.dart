@@ -22,7 +22,7 @@ void main() {
           .firstWhere((e) => e is Monster) as Monster;
       final card = getIt<GameState>().currentAbilityDecks.first.drawPileTop;
 
-      FlutterError.onError = ignoreOverflowErrors;
+      FlutterError.onError = ignoringOverflowErrors(FlutterError.onError);
       // Act
       await tester.pumpWidget(
         MaterialApp(
@@ -72,7 +72,7 @@ void main() {
           .firstWhere((e) => e is Monster) as Monster;
       final card = getIt<GameState>().currentAbilityDecks.first.drawPileTop;
 
-      FlutterError.onError = ignoreOverflowErrors;
+      FlutterError.onError = ignoringOverflowErrors(FlutterError.onError);
       // Act
       await tester.pumpWidget(
         MaterialApp(

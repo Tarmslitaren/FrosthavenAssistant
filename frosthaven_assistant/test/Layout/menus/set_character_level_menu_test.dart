@@ -30,7 +30,7 @@ void main() {
   Future<void> pumpMenu(WidgetTester tester) async {
     final originalOnError = FlutterError.onError;
     addTearDown(() => FlutterError.onError = originalOnError);
-    FlutterError.onError = ignoreOverflowErrors;
+    FlutterError.onError = ignoringOverflowErrors(FlutterError.onError);
     await tester.pumpWidget(
       MaterialApp(
         localizationsDelegates: const [
@@ -44,8 +44,7 @@ void main() {
             onPressed: () {
               showDialog(
                 context: context,
-                builder: (context) =>
-                    SetCharacterLevelMenu(character: character),
+                builder: (context) => Dialog(child: SetCharacterLevelMenu(character: character)),
               );
             },
             child: const Text('Open'),

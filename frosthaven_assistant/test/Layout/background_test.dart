@@ -16,7 +16,7 @@ void main() {
   Future<void> pumpBackground(WidgetTester tester, Widget child) async {
     final originalOnError = FlutterError.onError;
     addTearDown(() => FlutterError.onError = originalOnError);
-    FlutterError.onError = ignoreOverflowErrors;
+    FlutterError.onError = ignoringOverflowErrors(FlutterError.onError);
     await tester.pumpWidget(
       MaterialApp(
         home: BackGround(child: child),

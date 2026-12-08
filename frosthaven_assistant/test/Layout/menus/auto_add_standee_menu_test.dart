@@ -26,7 +26,7 @@ void main() {
   Future<void> pumpMenu(WidgetTester tester) async {
     final originalOnError = FlutterError.onError;
     addTearDown(() => FlutterError.onError = originalOnError);
-    FlutterError.onError = ignoreOverflowErrors;
+    FlutterError.onError = ignoringOverflowErrors(FlutterError.onError);
     // One normal standee slot for Zealot
     final monsterData = [
       const RoomMonsterData('Zealot', [1, 0, 0], [0, 0, 0]),
@@ -44,8 +44,7 @@ void main() {
             onPressed: () {
               showDialog(
                 context: context,
-                builder: (context) =>
-                    AutoAddStandeeMenu(monsterData: monsterData),
+                builder: (context) => Dialog(child: AutoAddStandeeMenu(monsterData: monsterData)),
               );
             },
             child: const Text('Open'),
@@ -97,7 +96,7 @@ void main() {
         expect(monster.monsterInstances.length, greaterThan(instancesBefore));
         // Ignore errors from dialog closing animation
         final originalOnError = FlutterError.onError;
-        FlutterError.onError = ignoreOverflowErrors;
+        FlutterError.onError = ignoringOverflowErrors(FlutterError.onError);
         await tester.pump();
         FlutterError.onError = originalOnError;
       }
@@ -148,14 +147,14 @@ void main() {
         (WidgetTester tester) async {
       final originalOnError = FlutterError.onError;
       addTearDown(() => FlutterError.onError = originalOnError);
-      FlutterError.onError = ignoreOverflowErrors;
+      FlutterError.onError = ignoringOverflowErrors(FlutterError.onError);
       await pumpMenu(tester);
       final checkbox = tester.widget<Checkbox>(find.byType(Checkbox));
       expect(
         () => checkbox.onChanged?.call(true),
         returnsNormally,
       );
-      FlutterError.onError = ignoreOverflowErrors;
+      FlutterError.onError = ignoringOverflowErrors(FlutterError.onError);
       await tester.pump();
       FlutterError.onError = originalOnError;
     });
@@ -172,7 +171,7 @@ void main() {
     Future<void> pumpLargeMenu(WidgetTester tester) async {
       final originalOnError = FlutterError.onError;
       addTearDown(() => FlutterError.onError = originalOnError);
-      FlutterError.onError = ignoreOverflowErrors;
+      FlutterError.onError = ignoringOverflowErrors(FlutterError.onError);
       final monsterData = [
         const RoomMonsterData('Rat Monstrosity', [6, 0, 0], [0, 0, 0]),
       ];
@@ -189,8 +188,7 @@ void main() {
               onPressed: () {
                 showDialog(
                   context: context,
-                  builder: (context) =>
-                      AutoAddStandeeMenu(monsterData: monsterData),
+                  builder: (context) => Dialog(child: AutoAddStandeeMenu(monsterData: monsterData)),
                 );
               },
               child: const Text('Open'),
@@ -229,7 +227,7 @@ void main() {
         (WidgetTester tester) async {
       final originalOnError = FlutterError.onError;
       addTearDown(() => FlutterError.onError = originalOnError);
-      FlutterError.onError = ignoreOverflowErrors;
+      FlutterError.onError = ignoringOverflowErrors(FlutterError.onError);
       // First monster needs 0 standees — while loop advances to Vermling Raider
       final monsterData = [
         const RoomMonsterData('Zealot', [0, 0, 0], [0, 0, 0]),
@@ -248,8 +246,7 @@ void main() {
               onPressed: () {
                 showDialog(
                   context: context,
-                  builder: (context) =>
-                      AutoAddStandeeMenu(monsterData: monsterData),
+                  builder: (context) => Dialog(child: AutoAddStandeeMenu(monsterData: monsterData)),
                 );
               },
               child: const Text('Open'),
@@ -268,7 +265,7 @@ void main() {
         (WidgetTester tester) async {
       final originalOnError = FlutterError.onError;
       addTearDown(() => FlutterError.onError = originalOnError);
-      FlutterError.onError = ignoreOverflowErrors;
+      FlutterError.onError = ignoringOverflowErrors(FlutterError.onError);
       final monsterData = [
         const RoomMonsterData('Zealot', [1, 0, 0], [0, 0, 0]),
         const RoomMonsterData('Vermling Raider', [1, 0, 0], [0, 0, 0]),
@@ -286,8 +283,7 @@ void main() {
               onPressed: () {
                 showDialog(
                   context: context,
-                  builder: (context) =>
-                      AutoAddStandeeMenu(monsterData: monsterData),
+                  builder: (context) => Dialog(child: AutoAddStandeeMenu(monsterData: monsterData)),
                 );
               },
               child: const Text('Open'),
@@ -302,7 +298,7 @@ void main() {
       // Tap standee 1 for Zealot to complete first monster
       final button1 = find.text('1');
       if (button1.evaluate().isNotEmpty) {
-        FlutterError.onError = ignoreOverflowErrors;
+        FlutterError.onError = ignoringOverflowErrors(FlutterError.onError);
         await tester.tap(button1.first);
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 100));
@@ -369,8 +365,7 @@ void main() {
               onPressed: () {
                 showDialog(
                   context: context,
-                  builder: (context) =>
-                      AutoAddStandeeMenu(monsterData: monsterData),
+                  builder: (context) => Dialog(child: AutoAddStandeeMenu(monsterData: monsterData)),
                 );
               },
               child: const Text('Open'),
@@ -402,7 +397,7 @@ void main() {
     Future<void> pumpEliteMenu(WidgetTester tester) async {
       final originalOnError = FlutterError.onError;
       addTearDown(() => FlutterError.onError = originalOnError);
-      FlutterError.onError = ignoreOverflowErrors;
+      FlutterError.onError = ignoringOverflowErrors(FlutterError.onError);
       // characterIndex=0: normal[0]=0, elite[0]=1
       final monsterData = [
         const RoomMonsterData('Zealot', [0, 0, 0], [1, 0, 0]),
@@ -420,8 +415,7 @@ void main() {
               onPressed: () {
                 showDialog(
                   context: context,
-                  builder: (context) =>
-                      AutoAddStandeeMenu(monsterData: monsterData),
+                  builder: (context) => Dialog(child: AutoAddStandeeMenu(monsterData: monsterData)),
                 );
               },
               child: const Text('Open'),
@@ -455,7 +449,7 @@ void main() {
           expect(monster.monsterInstances.last.type, MonsterType.elite);
         }
         final originalOnError = FlutterError.onError;
-        FlutterError.onError = ignoreOverflowErrors;
+        FlutterError.onError = ignoringOverflowErrors(FlutterError.onError);
         await tester.pump();
         FlutterError.onError = originalOnError;
       }

@@ -29,7 +29,7 @@ void main() {
   Future<void> pumpWidget(WidgetTester tester) async {
     final originalOnError = FlutterError.onError;
     addTearDown(() => FlutterError.onError = originalOnError);
-    FlutterError.onError = ignoreOverflowErrors;
+    FlutterError.onError = ignoringOverflowErrors(FlutterError.onError);
     await tester.pumpWidget(
       const MaterialApp(home: Scaffold(body: MainList())),
     );
@@ -137,7 +137,7 @@ void main() {
 
       final originalOnError = FlutterError.onError;
       addTearDown(() => FlutterError.onError = originalOnError);
-      FlutterError.onError = ignoreOverflowErrors;
+      FlutterError.onError = ignoringOverflowErrors(FlutterError.onError);
 
       await tester.pumpWidget(
         const MaterialApp(home: Scaffold(body: MainList())),
@@ -202,7 +202,7 @@ void main() {
               as Character;
       final originalOnError = FlutterError.onError;
       addTearDown(() => FlutterError.onError = originalOnError);
-      FlutterError.onError = ignoreOverflowErrors;
+      FlutterError.onError = ignoringOverflowErrors(FlutterError.onError);
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(body: MainListItem(data: character)),
@@ -228,7 +228,7 @@ void main() {
               as Monster;
       final originalOnError = FlutterError.onError;
       addTearDown(() => FlutterError.onError = originalOnError);
-      FlutterError.onError = ignoreOverflowErrors;
+      FlutterError.onError = ignoringOverflowErrors(FlutterError.onError);
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(body: MainListItem(data: monster)),
@@ -258,11 +258,7 @@ void main() {
 
       final originalOnError = FlutterError.onError;
       addTearDown(() => FlutterError.onError = originalOnError);
-      FlutterError.onError = (details) {
-        if (!details.exceptionAsString().contains('overflowed')) {
-          originalOnError?.call(details);
-        }
-      };
+      FlutterError.onError = ignoringOverflowErrors(originalOnError);
 
       // Drag the last row to the top, removing a row on the way.
       final rows = find.byType(CharacterWidget);

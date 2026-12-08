@@ -2,6 +2,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:frosthaven_assistant/l10n/app_localizations.dart';
 import 'package:frosthaven_assistant/Layout/LootDeckWidget/loot_deck_widget.dart';
 import 'package:frosthaven_assistant/Layout/menus/LootCardsMenu/loot_cards_menu.dart';
 import 'package:frosthaven_assistant/Resource/commands/draw_loot_card_command.dart';
@@ -26,9 +27,11 @@ void main() {
   Future<void> pumpWidget(WidgetTester tester) async {
     final originalOnError = FlutterError.onError;
     addTearDown(() => FlutterError.onError = originalOnError);
-    FlutterError.onError = ignoreOverflowErrors;
+    FlutterError.onError = ignoringOverflowErrors(FlutterError.onError);
     await tester.pumpWidget(
       const MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: Center(child: LootDeckWidget()),
         ),
@@ -114,7 +117,7 @@ void main() {
 
       final originalOnError = FlutterError.onError;
       addTearDown(() => FlutterError.onError = originalOnError);
-      FlutterError.onError = ignoreOverflowErrors;
+      FlutterError.onError = ignoringOverflowErrors(FlutterError.onError);
       // First InkWell is the draw pile
       await tester.tap(find.byType(InkWell).first);
       await tester.pump();
@@ -136,7 +139,7 @@ void main() {
 
       final originalOnError = FlutterError.onError;
       addTearDown(() => FlutterError.onError = originalOnError);
-      FlutterError.onError = ignoreOverflowErrors;
+      FlutterError.onError = ignoringOverflowErrors(FlutterError.onError);
       // Second InkWell is the discard pile
       final inkWells = find.byType(InkWell);
       if (inkWells.evaluate().length >= 2) {
