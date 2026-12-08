@@ -198,5 +198,46 @@ void main() {
 
       expect(gameState.currentList, isNotEmpty);
     });
+
+    testWidgets('a key press after the focused widget is gone does not throw', (
+      WidgetTester tester,
+    ) async {
+      final node = FocusNode();
+      addTearDown(node.dispose);
+      late BuildContext removedContext;
+      Widget app({required bool showChild}) => MaterialApp(
+        home: Scaffold(
+          body: GlobalHotkeys(
+            child: Focus(
+              autofocus: true,
+              child: showChild
+                  ? Builder(
+                      builder: (context) {
+                        removedContext = context;
+                        return const SizedBox();
+                      },
+                    )
+                  : const SizedBox(),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpWidget(app(showChild: true));
+      await tester.pump();
+
+      // A focused node that outlives the element it was attached to.
+      final attachment = node.attach(removedContext);
+      attachment.reparent(parent: Focus.of(removedContext));
+      node.requestFocus();
+      await tester.pump();
+      await tester.pumpWidget(app(showChild: false));
+      expect(FocusManager.instance.primaryFocus, node);
+      expect(removedContext.mounted, isFalse);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+
+      expect(tester.takeException(), isNull);
+      attachment.detach();
+    });
   });
 }

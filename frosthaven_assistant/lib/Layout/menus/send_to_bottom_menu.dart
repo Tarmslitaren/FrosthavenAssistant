@@ -35,7 +35,18 @@ class SendToBottomMenu extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final deck = GameMethods.getModifierDeck(name, _gameState);
-    final card = deck.drawPileContents[length - 1 - currentIndex];
+    final cardIndex = length - 1 - currentIndex;
+    // The draw pile can shrink while this menu is open.
+    if (cardIndex < 0 || cardIndex >= deck.drawPileSize) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        // Not current if this menu is already closing.
+        if (context.mounted && (ModalRoute.of(context)?.isCurrent ?? false)) {
+          Navigator.pop(context);
+        }
+      });
+      return const SizedBox.shrink();
+    }
+    final card = deck.drawPileContents[cardIndex];
     double scale = kCardZoomDefaultScale;
     final cardWidth = kCardZoomWidthFactor * kModifierCardBaseWidth;
     final screenWidth = MediaQuery.of(context).size.width;
@@ -56,11 +67,10 @@ class SendToBottomMenu extends StatelessWidget {
               const SizedBox(height: kMenuTopPadding),
               TextButton(
                 onPressed: () {
-                  int oldIndex = length - 1 - currentIndex;
                   _gameState.action(
                     ReorderModifierListCommand(
                       0,
-                      oldIndex,
+                      cardIndex,
                       name,
                       gameState: _gameState,
                     ),
@@ -88,7 +98,7 @@ class SendToBottomMenu extends StatelessWidget {
                 onPressed: () {
                   _gameState.action(
                     RemoveAMDCardCommand(
-                      index: length - 1 - currentIndex,
+                      index: cardIndex,
                       name: name,
                       gameState: _gameState,
                       fromDrawPile: true,

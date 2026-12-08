@@ -54,6 +54,19 @@ void main() {
   });
 
   group('ReturnLootCardCommand', () {
+    test('does nothing when the discard pile is empty', () {
+      final deck = getIt<GameState>().lootDeck;
+      while (deck.discardPileIsNotEmpty) {
+        ReturnLootCardCommand(true, gameState: getIt<GameState>()).execute();
+      }
+      final drawBefore = deck.drawPileSize;
+
+      ReturnLootCardCommand(true, gameState: getIt<GameState>()).execute();
+      ReturnLootCardCommand(false, gameState: getIt<GameState>()).execute();
+
+      expect(deck.drawPileSize, drawBefore);
+    });
+
     test('should return discard card to top of draw pile', () {
       DrawLootCardCommand(gameState: getIt<GameState>()).execute();
       final lootDeck = getIt<GameState>().lootDeck;

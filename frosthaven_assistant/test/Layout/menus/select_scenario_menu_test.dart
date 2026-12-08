@@ -1,3 +1,4 @@
+import 'package:frosthaven_assistant/Resource/game_data.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:frosthaven_assistant/l10n/app_localizations.dart';
@@ -250,6 +251,20 @@ void main() {
       for (final t in texts) {
         expect(t.toLowerCase(), contains('algox'));
       }
+    });
+
+    testWidgets('opens before game data is loaded and keeps the campaign',
+        (WidgetTester tester) async {
+      final gameData = getIt<GameData>();
+      final loaded = gameData.modelData.value;
+      addTearDown(() => gameData.modelData.value = loaded);
+      final campaign = getIt<GameState>().currentCampaign.value;
+      gameData.modelData.value = {};
+
+      await pumpMenu(tester);
+
+      expect(tester.takeException(), isNull);
+      expect(getIt<GameState>().currentCampaign.value, campaign);
     });
   });
 }

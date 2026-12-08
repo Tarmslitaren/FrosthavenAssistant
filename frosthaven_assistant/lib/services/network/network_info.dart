@@ -4,7 +4,6 @@ import 'dart:io';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:dart_ipify/dart_ipify.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:network_info_plus/network_info_plus.dart';
 
 import '../service_locator.dart';
@@ -12,7 +11,26 @@ import 'network.dart';
 
 class NetworkInformation {
   // ignore: prefer-match-file-name, file name uses short form of NetworkInformation
-  NetworkInformation() {
+  NetworkInformation(
+      {Connectivity? connectivity, NetworkInfo? networkInfo, bool? isLinux})
+      : _connectivity = connectivity ?? Connectivity(),
+        networkInfo = networkInfo ?? NetworkInfo(),
+        _isLinux = isLinux ?? (!kIsWeb && Platform.isLinux) {
+    _listenToConnectivity();
+  }
+
+  Future<void> _listenToConnectivity() async {
+    if (_isLinux) {
+      // Without NetworkManager the plugin's listener throws where no caller can
+      // catch it, so check that it can be reached before listening.
+      try {
+        await _connectivity.checkConnectivity();
+      } catch (error) {
+        developer.log('Connectivity changes unavailable', error: error);
+        await initNetworkInfo();
+        return;
+      }
+    }
     _connectivitySubscription = _connectivity.onConnectivityChanged
         .listen((List<ConnectivityResult> result) {
       if (result.isNotEmpty && _connectionStatus != result.first) {
@@ -33,10 +51,11 @@ class NetworkInformation {
     });
   }
 
-  final NetworkInfo networkInfo = NetworkInfo();
+  final NetworkInfo networkInfo;
+  final bool _isLinux;
 
   ConnectivityResult? _connectionStatus;
-  final Connectivity _connectivity = Connectivity();
+  final Connectivity _connectivity;
   StreamSubscription<List<ConnectivityResult>>? _connectivitySubscription;
 
   final Set<String> wifiIPv6List = {};
@@ -78,7 +97,8 @@ class NetworkInformation {
         wifiIPv6.value = ipv6;
         wifiIPv6List.add(ipv6);
       }
-    } on PlatformException catch (e) {
+    } catch (e) {
+      // Not only PlatformException: Linux throws D-Bus errors.
       developer.log('Failed to get Wifi IPv6', error: e);
     }
     initNonWifiIPs();

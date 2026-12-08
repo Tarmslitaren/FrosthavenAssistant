@@ -387,6 +387,7 @@ class ModifierDeck {
   }
 
   void returnCardToDrawPile(_StateModifier _) {
+    if (_discardPile.isEmpty) return;
     final card = _discardPile.pop();
     _drawPile.push(card);
     //todo: how to tell if revealed should change? if it is over 0?

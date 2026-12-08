@@ -80,8 +80,9 @@ class SelectScenarioMenuState extends State<SelectScenarioMenu> {
 
     final modelData = _gameData.modelData.value;
     final currentCampaign = _gameState.currentCampaign.value;
-    //check value ok
-    if (modelData[campaign] == null) {
+    //check value ok. No data at all means it is not loaded yet: keep the
+    //saved campaign then.
+    if (modelData.isNotEmpty && modelData[campaign] == null) {
       campaign = "Jaws of the Lion";
     }
 
@@ -135,7 +136,8 @@ class SelectScenarioMenuState extends State<SelectScenarioMenu> {
     _sortList();
 
     //sort random dungeon first for visibility of special feature
-    if (_foundScenarios.first != "#Random Dungeon") {
+    if (_foundScenarios.isNotEmpty &&
+        _foundScenarios.first != "#Random Dungeon") {
       for (int i = _foundScenarios.length - 1; i > 0; i--) {
         if (_foundScenarios[i] == "#Random Dungeon") {
           _foundScenarios.removeAt(i);

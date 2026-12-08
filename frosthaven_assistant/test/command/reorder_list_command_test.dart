@@ -120,5 +120,15 @@ void main() {
         'Reorder Modifier Cards',
       );
     });
+
+    test('ignores an index outside the list', () {
+      final before = getIt<GameState>().currentList.map((e) => e.id).toList();
+      final length = before.length;
+
+      ReorderListCommand(0, length, gameState: getIt<GameState>()).execute();
+      ReorderListCommand(length, 0, gameState: getIt<GameState>()).execute();
+
+      expect(getIt<GameState>().currentList.map((e) => e.id), before);
+    });
   });
 }

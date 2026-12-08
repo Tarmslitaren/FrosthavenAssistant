@@ -29,5 +29,17 @@ void main() {
       final command = ReturnModifierCardCommand('');
       expect(command.describe(), 'Return modifier card to top');
     });
+
+    test('does nothing when the discard pile is empty', () {
+      final deck = getIt<GameState>().modifierDeck;
+      while (deck.discardPileIsNotEmpty) {
+        ReturnModifierCardCommand('').execute();
+      }
+      final drawBefore = deck.drawPileSize;
+
+      ReturnModifierCardCommand('').execute();
+
+      expect(deck.drawPileSize, drawBefore);
+    });
   });
 }

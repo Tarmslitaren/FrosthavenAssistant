@@ -220,6 +220,7 @@ class LootDeck {
   }
 
   void returnLootCard(_StateModifier _, bool top) {
+    if (_discardPile.isEmpty) return;
     final card = _discardPile.pop();
     card.owner = "";
     if (top) {

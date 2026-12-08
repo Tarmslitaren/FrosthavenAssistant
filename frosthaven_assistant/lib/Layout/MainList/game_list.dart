@@ -116,6 +116,12 @@ class _GameListState extends State<GameList> {
   List<Widget> _cachedChildren = const [];
   bool _skipNextAnimation = false;
 
+  // Set while a row is being dragged. The list can change under the drag (a
+  // network sync, a second finger), but ReorderableWrap keeps using the indices
+  // from when the drag started.
+  String? _draggedId;
+  int _dragLength = 0;
+
   void _registerFlipState(String id, _FlipItemState state) {
     _flipStates[id] = state;
   }
@@ -202,6 +208,38 @@ class _GameListState extends State<GameList> {
     return children;
   }
 
+  void _onReorderStarted(int index) {
+    _draggedId = widget.vm.itemIdAt(index);
+    _dragLength = widget.vm.currentListLength;
+  }
+
+  void _endDrag() {
+    setState(() {
+      _draggedId = null;
+      _dragLength = 0;
+    });
+  }
+
+  void _onReorder(int oldIndex, int newIndex) {
+    final draggedId = _draggedId;
+    _endDrag();
+    _skipNextAnimation = true;
+    if (!widget.vm.reorderItem(oldIndex, newIndex, itemId: draggedId)) {
+      _skipNextAnimation = false;
+    }
+  }
+
+  /// The rows, padded with empty slots if the list has shrunk during a drag, so
+  /// that the drag's indices stay in range until it ends.
+  List<Widget> _childrenForWrap() {
+    final missing = _dragLength - _cachedChildren.length;
+    if (missing <= 0) return _cachedChildren;
+    return [
+      ..._cachedChildren,
+      ...List<Widget>.filled(missing, const SizedBox.shrink()),
+    ];
+  }
+
   int _getItemsForHalfTotalHeight(
       List<double> widgetPositions, Size screenSize) {
     double listWidth = getMainListWidth(context);
@@ -269,11 +307,10 @@ class _GameListState extends State<GameList> {
       direction: Axis.vertical,
       buildDraggableFeedback: defaultBuildDraggableFeedback,
       needsLongPressDraggable: true,
-      onReorder: (int oldIndex, int newIndex) {
-        _skipNextAnimation = true;
-        widget.vm.reorderItem(oldIndex, newIndex);
-      },
-      children: _cachedChildren,
+      onReorderStarted: _onReorderStarted,
+      onNoReorder: (_) => _endDrag(),
+      onReorder: _onReorder,
+      children: _childrenForWrap(),
     );
   }
 }

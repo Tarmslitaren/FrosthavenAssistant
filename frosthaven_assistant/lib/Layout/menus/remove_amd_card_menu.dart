@@ -76,6 +76,10 @@ class RemoveAMDCardMenu extends StatelessWidget {
               const SizedBox(height: kMenuTopPadding),
               TextButton(
                 onPressed: () {
+                  if (GameMethods.getModifierDeck(name, _gameState)
+                      .discardPileIsEmpty) {
+                    return;
+                  }
                   _gameState.action(ReturnModifierCardCommand(name));
                   final deck = GameMethods.getModifierDeck(name, _gameState);
                   //if last card, remove modal

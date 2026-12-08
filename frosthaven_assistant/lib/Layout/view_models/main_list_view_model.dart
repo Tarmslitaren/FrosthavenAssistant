@@ -59,8 +59,7 @@ class MainListViewModel {
           for (final monsterInstance in summonList) {
             listWidth += MonsterBox.getWidth(scale, monsterInstance);
           }
-          double rows = listWidth / mainListWidth;
-          listHeight += _kRowHeight * (rows.ceil());
+          listHeight += _kRowHeight * _rowCount(listWidth, mainListWidth);
         }
       }
       if (item is Monster) {
@@ -70,8 +69,7 @@ class MainListViewModel {
           for (final monsterInstance in item.monsterInstances) {
             listWidth += MonsterBox.getWidth(scale, monsterInstance);
           }
-          double rows = listWidth / mainListWidth;
-          listHeight += _kRowHeight * rows.ceil();
+          listHeight += _kRowHeight * _rowCount(listWidth, mainListWidth);
         }
       }
       if (item is NoteRow) {
@@ -82,8 +80,21 @@ class MainListViewModel {
     return widgetPositions;
   }
 
-  void reorderItem(int oldIndex, int newIndex) {
-    _gameState
-        .action(ReorderListCommand(newIndex, oldIndex, gameState: _gameState));
+  // The screen can report zero width, e.g. during startup.
+  int _rowCount(double contentWidth, double listWidth) =>
+      listWidth > 0 ? (contentWidth / listWidth).ceil() : 0;
+
+  /// Moves the row at [oldIndex] to [newIndex]. If [itemId] is given, that item
+  /// is moved from wherever it is now. Returns false if there is nothing to move.
+  bool reorderItem(int oldIndex, int newIndex, {String? itemId}) {
+    final list = _gameState.currentList;
+    final from = itemId == null
+        ? oldIndex
+        : list.indexWhere((item) => item.id == itemId);
+    if (from < 0 || from >= list.length) return false;
+    final to = newIndex.clamp(0, list.length - 1);
+    if (from == to) return false;
+    _gameState.action(ReorderListCommand(to, from, gameState: _gameState));
+    return true;
   }
 }

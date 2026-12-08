@@ -93,5 +93,26 @@ void main() {
       // After shuffle the discard pile is empty
       expect(deck.discardPileSize, 0);
     });
+
+    testWidgets('renders nothing if the card is no longer in the draw pile',
+        (WidgetTester tester) async {
+      // Not pumpMenu: its error handler would hide a failed build.
+      final length = getIt<GameState>().modifierDeck.drawPileSize;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SendToBottomMenu(
+              currentIndex: 0,
+              length: length + 1,
+              name: deckName,
+              revealed: false,
+            ),
+          ),
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(find.byType(TextButton), findsNothing);
+    });
   });
 }

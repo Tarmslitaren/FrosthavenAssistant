@@ -16,7 +16,8 @@ class _NoTextFieldActivator implements ShortcutActivator {
 
   static bool _isTextInputFocused() {
     final focusedContext = FocusManager.instance.primaryFocus?.context;
-    if (focusedContext == null) return false;
+    // The focused element can already be gone when a key event arrives.
+    if (focusedContext == null || !focusedContext.mounted) return false;
     return focusedContext.widget is EditableText ||
         focusedContext.findAncestorWidgetOfExactType<EditableText>() != null;
   }

@@ -1,3 +1,7 @@
+import 'package:frosthaven_assistant/Resource/enums.dart';
+import 'package:frosthaven_assistant/Resource/commands/add_standee_command.dart';
+import 'package:frosthaven_assistant/Resource/commands/remove_character_command.dart';
+import 'package:frosthaven_assistant/Layout/view_models/main_list_view_model.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frosthaven_assistant/Layout/CharacterWidget/character_widget.dart';
@@ -235,6 +239,109 @@ void main() {
       FlutterError.onError = originalOnError;
       expect(find.byType(AnimatedContainer), findsOneWidget);
       expect(find.byType(MonsterWidget), findsOneWidget);
+    });
+
+    Future<void> dragFirstRowAndRemoveOne(
+      WidgetTester tester, {
+      required String remove,
+    }) async {
+      final gameState = getIt<GameState>();
+      for (final name in ['Blinkblade', 'Banner Spear', 'Pain Conduit']) {
+        AddCharacterCommand(
+          name,
+          'Frosthaven',
+          null,
+          1,
+        ).execute();
+      }
+      await pumpWidget(tester);
+
+      final originalOnError = FlutterError.onError;
+      addTearDown(() => FlutterError.onError = originalOnError);
+      FlutterError.onError = (details) {
+        if (!details.exceptionAsString().contains('overflowed')) {
+          originalOnError?.call(details);
+        }
+      };
+
+      // Drag the last row to the top, removing a row on the way.
+      final rows = find.byType(CharacterWidget);
+      final target = tester.getCenter(rows.first);
+      final gesture = await tester.startGesture(tester.getCenter(rows.last));
+      await tester.pump(const Duration(seconds: 1));
+      await gesture.moveBy(const Offset(0, -10));
+      await tester.pump(const Duration(milliseconds: 500));
+
+      gameState.action(
+        RemoveCharacterCommand([
+          gameState.currentList.firstWhere((e) => e.id == remove) as Character,
+        ], gameState: gameState),
+      );
+      await tester.pump(const Duration(milliseconds: 500));
+      await gesture.moveTo(target);
+      await tester.pump(const Duration(milliseconds: 500));
+      await gesture.up();
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump(const Duration(seconds: 1));
+      FlutterError.onError = originalOnError;
+    }
+
+    testWidgets('a row removed during a drag does not break the reorder', (
+      WidgetTester tester,
+    ) async {
+      await dragFirstRowAndRemoveOne(tester, remove: 'Blinkblade');
+
+      expect(tester.takeException(), isNull);
+      expect(getIt<GameState>().currentList.map((e) => e.id), [
+        'Pain Conduit',
+        'Banner Spear',
+      ]);
+    });
+
+    testWidgets('removing the dragged row during a drag leaves the rest', (
+      WidgetTester tester,
+    ) async {
+      await dragFirstRowAndRemoveOne(tester, remove: 'Pain Conduit');
+
+      expect(tester.takeException(), isNull);
+      expect(getIt<GameState>().currentList.map((e) => e.id), [
+        'Blinkblade',
+        'Banner Spear',
+      ]);
+    });
+
+    testWidgets('does not crash when the screen has zero width', (
+      WidgetTester tester,
+    ) async {
+      AddMonsterCommand(
+        'Zealot',
+        1,
+        false,
+        gameState: getIt<GameState>(),
+      ).execute();
+      // A standee, so that there is a row width to divide.
+      AddStandeeCommand(
+        1,
+        null,
+        'Zealot',
+        MonsterType.normal,
+        false,
+        gameState: getIt<GameState>(),
+      ).execute();
+      late BuildContext context;
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(size: Size.zero),
+          child: Builder(
+            builder: (c) {
+              context = c;
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+
+      expect(MainListViewModel().getItemHeights(context), [0.0]);
     });
   });
 }

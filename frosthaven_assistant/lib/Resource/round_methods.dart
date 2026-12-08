@@ -197,6 +197,9 @@ class RoundMethods {
   static void reorderMainList(_StateModifier _, int newIndex, int oldIndex,
       {GameState? gameState}) {
     final gs = gameState ?? getIt<GameState>();
+    final length = gs._currentList.length;
+    if (oldIndex < 0 || oldIndex >= length) return;
+    if (newIndex < 0 || newIndex >= length) return;
     gs._currentList.insert(newIndex, gs._currentList.removeAt(oldIndex));
     gs._notifyCurrentList();
   }
