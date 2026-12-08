@@ -61,22 +61,24 @@ class MonsterWidgetState extends State<MonsterWidget> {
       }
     }
 
-    final generatedChildren = List<Widget>.generate(
-        monsterInstances.length,
-        (index) => RepaintBoundary(
-                child: AnimatedSize(
-              key: Key(monsterInstances[index].standeeNr.toString()),
-              duration: const Duration(milliseconds: kAnimationDurationMs),
-              child: MonsterBox(
-                  key: Key(monsterInstances[index].standeeNr.toString()),
-                  figureId: monsterInstances[index].name +
-                      monsterInstances[index].gfx +
-                      monsterInstances[index].standeeNr.toString(),
-                  ownerId: widget.data.id,
-                  displayStartAnimation: displayStartAnimation,
-                  blockInput: false,
-                  scale: scale),
-            )));
+    final generatedChildren = <Widget>[];
+    for (final instance in monsterInstances) {
+      final figureId =
+          instance.name + instance.gfx + instance.standeeNr.toString();
+      if (!MonsterBox.exists(widget.data.id, figureId)) continue;
+      generatedChildren.add(RepaintBoundary(
+          child: AnimatedSize(
+        key: Key(instance.standeeNr.toString()),
+        duration: const Duration(milliseconds: kAnimationDurationMs),
+        child: MonsterBox(
+            key: Key(instance.standeeNr.toString()),
+            figureId: figureId,
+            ownerId: widget.data.id,
+            displayStartAnimation: displayStartAnimation,
+            blockInput: false,
+            scale: scale),
+      )));
+    }
     lastList = monsterInstances.toList();
     return Wrap(
       runSpacing: _kSpacing * scale,

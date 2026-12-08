@@ -24,7 +24,7 @@ class NetworkInformation {
       // Without NetworkManager the plugin's listener throws where no caller can
       // catch it, so check that it can be reached before listening.
       try {
-        await _connectivity.checkConnectivity();
+        await _callPlugin(_connectivity.checkConnectivity);
       } catch (error) {
         developer.log('Connectivity changes unavailable', error: error);
         await initNetworkInfo();
@@ -49,6 +49,24 @@ class NetworkInformation {
 
       initNetworkInfo();
     });
+  }
+
+  /// On Linux the D-Bus packages can also raise errors outside the future they
+  /// return, e.g. when there is no system bus. This catches those too.
+  Future<T> _callPlugin<T>(Future<T> Function() call) {
+    if (!_isLinux) return call();
+    final result = Completer<T>();
+    runZonedGuarded(() async {
+      final value = await call();
+      if (!result.isCompleted) result.complete(value);
+    }, (error, stack) {
+      if (result.isCompleted) {
+        developer.log('Network plugin error', error: error);
+      } else {
+        result.completeError(error, stack);
+      }
+    });
+    return result.future;
   }
 
   final NetworkInfo networkInfo;
@@ -92,7 +110,7 @@ class NetworkInformation {
     }
 
     try {
-      String? ipv6 = await networkInfo.getWifiIP();
+      String? ipv6 = await _callPlugin(networkInfo.getWifiIP);
       if (ipv6 != null) {
         wifiIPv6.value = ipv6;
         wifiIPv6List.add(ipv6);

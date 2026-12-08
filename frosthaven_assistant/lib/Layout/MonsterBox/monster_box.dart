@@ -38,6 +38,11 @@ class MonsterBox extends StatelessWidget {
     return figure;
   }
 
+  /// Whether the figure is still in the game state. A row can be rebuilt after
+  /// one of its figures is gone, and a [MonsterBox] must not be made for it.
+  static bool exists(String? ownerId, String figureId) =>
+      GameMethods.getFigure(ownerId, figureId) is MonsterInstance;
+
   // injected for testing
   final GameState? gameState;
   final Settings? settings;

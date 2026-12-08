@@ -77,22 +77,24 @@ class CharacterWidgetState extends State<CharacterWidget> {
           summonList.last.getId(); //issue: if several with same id?
     }
 
-    final generatedChildren = List<Widget>.generate(
-        summonList.length,
-        (index) => AnimatedSize(
-              //not really needed now
-              key: Key(index.toString()),
-              duration: const Duration(milliseconds: kAnimationDurationMs),
-              child: MonsterBox(
-                  key: Key(summonList[index].getId()),
-                  figureId: summonList[index].name +
-                      summonList[index].gfx +
-                      summonList[index].standeeNr.toString(),
-                  ownerId: character.id,
-                  displayStartAnimation: displayStartAnimation,
-                  blockInput: false,
-                  scale: scale),
-            ));
+    final generatedChildren = <Widget>[];
+    for (int index = 0; index < summonList.length; index++) {
+      final summon = summonList[index];
+      final figureId = summon.name + summon.gfx + summon.standeeNr.toString();
+      if (!MonsterBox.exists(character.id, figureId)) continue;
+      generatedChildren.add(AnimatedSize(
+        //not really needed now
+        key: Key(index.toString()),
+        duration: const Duration(milliseconds: kAnimationDurationMs),
+        child: MonsterBox(
+            key: Key(summon.getId()),
+            figureId: figureId,
+            ownerId: character.id,
+            displayStartAnimation: displayStartAnimation,
+            blockInput: false,
+            scale: scale),
+      ));
+    }
     lastList = summonList.toList();
     return Wrap(
       runSpacing: CharacterWidget._kSpacing * scale,
