@@ -31,6 +31,7 @@ const _benignSocketErrno = <int>{
   54, // ECONNRESET     – connection reset by peer (macOS/iOS)
   60, // ETIMEDOUT      – operation timed out (macOS/iOS)
   64, // EHOSTDOWN      – host is down (macOS/BSD)
+  65, // EHOSTUNREACH   – no route to host (iOs)
   103, // ECONNABORTED   – software caused connection abort (Android/Linux)
   104, // ECONNRESET     – connection reset by peer (Linux/Android)
   107, // ENOTCONN       – transport endpoint not connected
