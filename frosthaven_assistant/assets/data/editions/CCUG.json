@@ -1079,6 +1079,101 @@
         {"text": "Once each scenario, during your turn, gain 3 Tenacity tokens and %strengthen%"},
         {"text": "[double] Whenever you long rest, after all ability cards have been revealed, you may play a card from your discard pile to perform a Reckoning action of the card. Recover that card at the end of the turn."}
       ]
+    },
+    {
+      "name": "Dreamstrider",
+      "color": "FF5F59A4",
+      "colorSecondary": "FF39356D",
+      "edition": "CCUG",
+      "health": [8,9,11,12,14,15,17,18,20],
+      "hidden": false,
+      "summons": {
+        "Dream of Protection": {
+          "level": 1,
+          "health": 3,
+          "standees": 1,
+          "gfx": "DRE protection"
+        },
+        "Dream of Deftness": {
+          "level": 1,
+          "health": 3,
+          "standees": 1,
+          "gfx": "DRE deftness"
+        },
+        "Dream of Reaching": {
+          "level": 1,
+          "health": 3,
+          "standees": 1,
+          "gfx": "DRE reaching"
+        },
+        "Dream of Conquest": {
+          "level": 1,
+          "health": 3,
+          "standees": 1,
+          "gfx": "DRE conquest"
+        },
+        "Dream of Vengeance": {
+          "level": 1,
+          "health": 3,
+          "standees": 1,
+          "gfx": "DRE vengeance"
+        },
+        "Dream of Peace": {
+          "level": 1,
+          "health": 3,
+          "standees": 1,
+          "gfx": "DRE peace"
+        },
+        "Dream of Flight": {
+          "level": 3,
+          "health": 3,
+          "standees": 1,
+          "gfx": "DRE flight"
+        },
+        "Dream of Madness": {
+          "level": 4,
+          "health": 3,
+          "standees": 1,
+          "gfx": "DRE madness"
+        },
+        "Dream of Eternity": {
+          "level": 5,
+          "health": 3,
+          "standees": 1,
+          "gfx": "DRE eternity"
+        },
+        "Dream of Panic": {
+          "level": 7,
+          "health": 3,
+          "standees": 1,
+          "gfx": "DRE panic"
+        },
+        "Dream of Infinity": {
+          "level": 9,
+          "health": 3,
+          "standees": 1,
+          "gfx": "DRE infinity"
+        }
+      },
+      "perks": [
+        {"removes": ["minus2"],"adds": [ "plus0"]},
+        {"removes": ["minus1"],"adds": [ "perks/plus0curse"]},
+        {"removes": ["minus1"],"adds": [ "perks/plus0curse"]},
+        {"removes": ["minus1"],"adds": [ "perks/plus0ward"]},
+        {"removes": ["minus1"],"adds": [ "perks/plus0ward"]},
+        {"removes": ["plus0"],"adds": [ "perks/plus1dark"]},
+        {"removes": ["plus0"],"adds": [ "perks/plus1dark"]},
+        {"text": "Replace two +0 cards with one %muddle%%flip% card and one \"Grant all Dreams: %retaliate% 1\"%flip% card","removes": ["plus0", "plus0"],"adds": ["perks/plus0muddleflip", "perks/unique/dre1"]},
+        {"text": "Replace two +0 cards with one %muddle%%flip% card and one \"Grant all Dreams: %retaliate% 1\"%flip% card","removes": ["plus0", "plus0"],"adds": ["perks/plus0muddleflip", "perks/unique/dre1"]},
+        {"adds": [ "perks/plus0stunflip"]},
+        {"text": "Add one +2\"From a different hex, preform: %attack% 2\" card","adds": [ "perks/unique/dre2"]},
+        {"adds": [ "perks/plus1regenerate"]},
+        {"adds": [ "perks/plus1regenerate"]},
+        {"text": "Ignore scenario effects and add two +1 cards","adds": [ "plus1", "plus1"]},
+        {"text": "Whenever you heal from a long rest, add + 1 %heal%"},
+        {"text": "Once each scenario, when you place your character figure on the board, gain %invisible%"},
+        {"text": "[double] You may summon Dreams into empty hexes within %range% 2."}
+      ]
     }
   ],
   "monsterAbilities": [
