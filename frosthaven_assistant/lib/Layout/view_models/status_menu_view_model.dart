@@ -13,8 +13,8 @@ class StatusMenuViewModel {
     this.characterId,
     GameState? gameState,
     Settings? settings,
-  })  : _gameState = gameState ?? getIt<GameState>(),
-        _settings = settings ?? getIt<Settings>();
+  }) : _gameState = gameState ?? getIt<GameState>(),
+       _settings = settings ?? getIt<Settings>();
 
   final String figureId;
   final String? monsterId;
@@ -39,12 +39,15 @@ class StatusMenuViewModel {
   Monster? get monster {
     if (monsterId == null) return null;
     return _gameState.currentList.firstWhereOrNull(
-        (item) => item.id == monsterId) as Monster?;
+          (item) => item.id == monsterId,
+        )
+        as Monster?;
   }
 
   Character? get character {
-    final match = _gameState.currentList
-        .firstWhereOrNull((item) => item.id == characterId);
+    final match = _gameState.currentList.firstWhereOrNull(
+      (item) => item.id == characterId,
+    );
     return match is Character ? match : null;
   }
 
@@ -107,6 +110,12 @@ class StatusMenuViewModel {
       showCustomContent &&
       _gameState.currentList.any((item) => item.id == "Mirefoot");
 
+  bool get showBlind =>
+      showCustomContent &&
+      _gameState.currentList.any(
+        (item) => item.id == "Skyreader" || item.id == "Sandstinger",
+      );
+
   bool get hasIncarnate =>
       showCustomContent &&
       _gameState.currentList.any((item) => item.id == "Incarnate");
@@ -119,8 +128,10 @@ class StatusMenuViewModel {
       showCustomContent &&
       _gameState.currentList.any((item) => item.id == "Lifespeaker");
 
-  bool get hasPlagueHerald => _gameState.currentList.any((item) =>
-      item is Character &&
-      item.id == "Plagueherald" &&
-      item.characterClass.edition == "Gloomhaven 2nd Edition");
+  bool get hasPlagueHerald => _gameState.currentList.any(
+    (item) =>
+        item is Character &&
+        item.id == "Plagueherald" &&
+        item.characterClass.edition == "Gloomhaven 2nd Edition",
+  );
 }

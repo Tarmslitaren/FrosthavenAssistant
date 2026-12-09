@@ -3,7 +3,11 @@ import 'package:frosthaven_assistant/Resource/state/game_state.dart';
 
 import 'game_methods.dart';
 
-enum Style { frosthaven, gloomhaven, original } // ignore: prefer-match-file-name, file contains multiple shared enums
+enum Style {
+  frosthaven,
+  gloomhaven,
+  original,
+} // ignore: prefer-match-file-name, file contains multiple shared enums
 
 enum Condition {
   stun,
@@ -29,6 +33,7 @@ enum Condition {
   ward,
   dodge,
   safeguard,
+  blind,
 
   shield,
   retaliate,
@@ -78,10 +83,7 @@ enum ElementState { full, half, inert }
 
 enum Elements { fire, ice, air, earth, light, dark }
 
-enum RoundState {
-  chooseInitiative,
-  playTurns,
-}
+enum RoundState { chooseInitiative, playTurns }
 
 enum ListItemState {
   chooseInitiative, //gray
@@ -95,7 +97,7 @@ enum MonsterType { normal, elite, boss, summon }
 enum TurnsState {
   notDone, //if got condition while in this state or from earlier round: remove at end of current
   current, //mark conditions added here to not be removed yet
-  done //mark conditions added here to not be removed yet
+  done, //mark conditions added here to not be removed yet
 }
 
 enum NetworkMessage { init, action, undo, redo }

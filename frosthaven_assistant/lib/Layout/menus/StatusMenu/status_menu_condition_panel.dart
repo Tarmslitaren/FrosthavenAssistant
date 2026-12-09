@@ -25,6 +25,7 @@ class StatusMenuConditionPanel extends StatelessWidget {
     required this.nrOfCharacters,
     required this.showCustomContent,
     required this.hasMireFoot,
+    required this.showBlind,
     required this.gameState,
     required this.settings,
   });
@@ -39,6 +40,7 @@ class StatusMenuConditionPanel extends StatelessWidget {
   final int nrOfCharacters;
   final bool showCustomContent;
   final bool hasMireFoot;
+  final bool showBlind;
   final GameState gameState;
   final Settings settings;
 
@@ -79,6 +81,7 @@ class StatusMenuConditionPanel extends StatelessWidget {
           isCharacter: isCharacter,
           isSummon: isSummon,
           hasMireFoot: hasMireFoot,
+          showBlind: showBlind,
           showCustomContent: showCustomContent,
           figureId: figureId,
           ownerId: ownerId,

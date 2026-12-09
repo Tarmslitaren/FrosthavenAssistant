@@ -49,7 +49,10 @@ class StatusMenuState extends State<StatusMenu> {
   /// Opens the note-row editor pre-linked to this figure's row, so a note
   /// created here is connected to (and rendered beneath) the figure.
   Widget _buildAddNoteButton(
-      BuildContext context, StatusMenuViewModel vm, double scale) {
+    BuildContext context,
+    StatusMenuViewModel vm,
+    double scale,
+  ) {
     final l10n = AppLocalizations.of(context)!;
     return TextButton.icon(
       onPressed: () {
@@ -72,9 +75,13 @@ class StatusMenuState extends State<StatusMenu> {
   /// shown (even with an empty note) so a note can be added here; the row only
   /// shows the inline snippet once non-empty. Returns nothing for summons.
   Widget _buildNoteButton(
-      BuildContext context, StatusMenuViewModel vm, double scale) {
-    final ListItemData? figure =
-        vm.isCharacter ? vm.character : (vm.isMonster ? vm.monster : null);
+    BuildContext context,
+    StatusMenuViewModel vm,
+    double scale,
+  ) {
+    final ListItemData? figure = vm.isCharacter
+        ? vm.character
+        : (vm.isMonster ? vm.monster : null);
     if (figure == null) {
       return const SizedBox.shrink();
     }
@@ -183,6 +190,7 @@ class StatusMenuState extends State<StatusMenu> {
                         nrOfCharacters: nrOfCharacters,
                         showCustomContent: vm.showCustomContent,
                         hasMireFoot: vm.hasMireFoot,
+                        showBlind: vm.showBlind,
                         gameState: _gameState,
                         settings: _settings,
                       ),
