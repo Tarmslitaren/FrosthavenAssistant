@@ -478,6 +478,7 @@ class GameMethods {
         condition == Condition.invisible ||
         condition == Condition.disarm ||
         condition == Condition.chill ||
+        condition == Condition.blind ||
         condition == Condition.impair) {
       return true;
     }
