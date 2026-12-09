@@ -1036,8 +1036,8 @@
         {"removes": ["minus1","minus1"],"adds": [ "perks/plus0muddle"]},
         {"removes": ["plus0"],"adds": [ "perks/plus1shield1flip"]},
         {"removes": ["plus0"],"adds": [ "perks/plus1shield1flip"]},
-        {"text": "Replace one \"+0 card with one \"+1  %blind%, %range% 3\" card","removes": ["plus0"],"adds": [ "perks/unique/san1"]},
-        {"text": "Replace one \"+0 card with one \"+1  %blind%, %range% 3\" card","removes": ["plus0"],"adds": [ "perks/unique/san1"]},
+        {"text": "Replace one \"+0 card with one \"+1 %blind%, %range% 3\" card","removes": ["plus0"],"adds": [ "perks/unique/san1"]},
+        {"text": "Replace one \"+0 card with one \"+1 %blind%, %range% 3\" card","removes": ["plus0"],"adds": [ "perks/unique/san1"]},
         {"removes": ["plus1","plus1"],"adds": ["plus2", "plus2"]},
         {"adds": [ "perks/plus3"]},
         {"adds": [ "perks/plus3"]},
@@ -1049,6 +1049,35 @@
         {"text": "Whenever you long rest, you may play one card from your hand to perform the Rider action of that card."},
         {"text": "[double] Once each scenario, at initiative 01 perform: \"%move% 2, %attack% 3 %poison%, %shield% 1\"."},
         {"text": "You and your allies' %poison% enhancements cost 10 gold less."}
+      ]
+    },
+    {
+      "name": "Bulwark",
+      "color": "FFD3C8AE",
+      "colorSecondary": "FF363024",
+      "edition": "CCUG",
+      "health": [10, 12, 14, 16, 18, 20, 22, 24, 26],
+      "hidden": false,
+      "summons": {
+      },
+      "perks": [
+        {"removes": ["minus2"],"adds": [ "perks/minus1stun"]},
+        {"text": "Replace one \"-1 card with one +0 \"Bulwark performs: %move% 1, Plow\" card","removes": ["minus1"],"adds": [ "perks/unique/bul1"]},
+        {"text": "Replace one \"-1 card with one +0 \"Bulwark performs: %move% 1, Plow\" card","removes": ["minus1"],"adds": [ "perks/unique/bul1"]},
+        {"text": "Replace one \"-1 card with one +0 \"Bulwark performs: %move% 1, Plow\" card","removes": ["minus1"],"adds": [ "perks/unique/bul1"]},
+        {"text": "Replace one \"+0 card with one +1 %rupture% card","removes": ["plus0"],"adds": [ "perks/unique/bul2"]},
+        {"text": "Replace one \"+0 card with one +1 %rupture% card","removes": ["plus0"],"adds": [ "perks/unique/bul2"]},
+        {"removes": ["plus0","plus0"],"adds": ["perks/plus0push2flip", "perks/plus0push2flip"]},
+        {"text": "Add one +0\"Place this card in your active area. when you would discard a Reckoning card, discard this card instead\" card","adds": [ "perks/unique/bul3"]},
+        {"adds": [ "perks/plus1heal2"]},
+        {"adds": [ "perks/plus1heal2"]},
+        {"adds": [ "perks/plus2earthlight"]},
+        {"adds": [ "perks/plus2earthlight"]},
+        {"text": "Add two +0\"Gain 1 Tenacity\"%flip% card","adds": ["perks/unique/bul4", "perks/unique/bul4"]},
+        {"text": "Add two +0\"Gain 1 Tenacity\"%flip% card","adds": ["perks/unique/bul4", "perks/unique/bul4"]},
+        {"text": "Ignore item - 1 effects and your %move% abilities with Plow ignore difficult terrain"},
+        {"text": "Once each scenario, during your turn, gain 3 Tenacity tokens and %strengthen%"},
+        {"text": "[double] Whenever you long rest, after all ability cards have been revealed, you may play a card from your discard pile to perform a Reckoning action of the card. Recover that card at the end of the turn."}
       ]
     }
   ],
