@@ -16,8 +16,8 @@ class ConditionButtonViewModel {
     required this.immunities,
     GameState? gameState,
     Settings? settings,
-  })  : _gameState = gameState ?? getIt<GameState>(),
-        _settings = settings ?? getIt<Settings>();
+  }) : _gameState = gameState ?? getIt<GameState>(),
+       _settings = settings ?? getIt<Settings>();
 
   final Condition condition;
   final String figureId;
@@ -32,16 +32,16 @@ class ConditionButtonViewModel {
       _gameState.currentList.firstWhereOrNull((item) => item.id == ownerId) ??
       ListItemData();
 
-  bool get isActive =>
-      figure?.conditions.value.contains(condition) ?? false;
+  bool get isActive => figure?.conditions.value.contains(condition) ?? false;
 
   bool get isCharacter => condition.name.contains("character");
 
   Color get classColor {
     if (!isCharacter) return Colors.transparent;
     final characters = GameMethods.getCurrentCharacters();
-    final matches =
-        characters.where((e) => e.characterClass.name == condition.getName());
+    final matches = characters.where(
+      (e) => e.characterClass.name == condition.getName(),
+    );
     if (matches.isEmpty) return Colors.transparent;
     return matches.first.characterClass.color;
   }
@@ -63,6 +63,8 @@ class ConditionButtonViewModel {
       if (condition.name.contains(immunity)) return false;
       if (immunity == "poison" && condition == Condition.infect) return false;
       if (immunity == "wound" && condition == Condition.rupture) return false;
+      if (immunity == "disarm" && condition == Condition.blind) return false;
+      if (immunity == "stun" && condition == Condition.blind) return false;
     }
     return true;
   }
