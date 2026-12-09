@@ -7,10 +7,10 @@ import 'package:frosthaven_assistant/Resource/line_builder/stat_applier.dart';
 import 'package:frosthaven_assistant/Resource/settings.dart';
 import 'package:frosthaven_assistant/Resource/ui_utils.dart';
 
-import '../game_methods.dart';
-import '../state/game_state.dart';
 import '../../services/service_locator.dart';
 import '../../services/translation_service.dart';
+import '../game_methods.dart';
+import '../state/game_state.dart';
 
 /// Matches "advantage" as a whole word, so it does not also match inside
 /// "disadvantage". Compiled once: [LineBuilder.createLines] evaluates this per
@@ -23,8 +23,12 @@ final RegExp _advantageWord = RegExp(r'\badvantage\b');
 /// by default on mobile. It stays authoritative here: a shimmer is a
 /// forever-repeating animation, and any line that opts in keeps the app
 /// rendering continuously, so nothing may override the user's choice.
-bool shouldAnimateLine(String line, Monster? monster, bool animate,
-    {Settings? settings}) {
+bool shouldAnimateLine(
+  String line,
+  Monster? monster,
+  bool animate, {
+  Settings? settings,
+}) {
   if (!animate ||
       monster == null ||
       !monster.isActive ||
@@ -111,7 +115,7 @@ class LineBuilder {
     "safeguard": "SAFEGUARD",
     "flip": "ROLLING",
     "damage": "damage",
-    "and": "and"
+    "and": "and",
   };
 
   static bool isElement(String item) {
@@ -141,24 +145,29 @@ class LineBuilder {
   }
 
   static Widget createLinesColumn(
-      CrossAxisAlignment alignment, List<Widget> lines) {
+    CrossAxisAlignment alignment,
+    List<Widget> lines,
+  ) {
     return Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: alignment,
-        mainAxisSize: MainAxisSize.max,
-        children: lines);
+      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: alignment,
+      mainAxisSize: MainAxisSize.max,
+      children: lines,
+    );
   }
 
   static Widget createLines(
-      List<String> strings,
-      final bool left,
-      final bool applyStats,
-      final bool applyAll,
-      final Monster? monster,
-      final CrossAxisAlignment alignment,
-      final double scale,
-      final bool animate) {
-    bool isBossStatCard = monster?.type.levels.first.boss != null &&
+    List<String> strings,
+    final bool left,
+    final bool applyStats,
+    final bool applyAll,
+    final Monster? monster,
+    final CrossAxisAlignment alignment,
+    final double scale,
+    final bool animate,
+  ) {
+    bool isBossStatCard =
+        monster?.type.levels.first.boss != null &&
         alignment == CrossAxisAlignment.start;
 
     String imageSuffix = "";
@@ -185,12 +194,32 @@ class LineBuilder {
     List<Widget> lines = [];
     List<String> localStrings = [];
     localStrings.addAll(strings);
+
     localStrings = FrosthavenConverter.expandEmbeddedNewlines(localStrings);
     List<Widget> lastLineTextPartListRowContent = [];
 
+    //hack for cards that modify nr of targets
+    int targetMod = 0;
+    if (monster != null && applyStats) {
+      //hack for instill fear
+      if (localStrings.contains("^+2%target%,")) {
+        targetMod = 2;
+        localStrings.remove("^+2%target%,");
+        localStrings[1] = localStrings[1].substring(1);
+        localStrings[2] = "^${localStrings[2]}";
+      }
+      //hack for ballista bolt
+      if (localStrings.contains("^-1%target%,")) {
+        targetMod = -1;
+        localStrings.remove("^-1%target%,");
+      }
+    }
+
     if (frosthavenStyle) {
-      localStrings =
-          FrosthavenConverter.convertLinesToFH(localStrings, applyStats);
+      localStrings = FrosthavenConverter.convertLinesToFH(
+        localStrings,
+        applyStats,
+      );
     } else {
       localStrings.removeWhere((element) => element == "[newLine]");
       localStrings.removeWhere((element) => element == "[subLineEnd]");
@@ -207,8 +236,9 @@ class LineBuilder {
 
     bool hasInnerRow = false;
 
-    final textColor =
-        alignment == CrossAxisAlignment.end ? Colors.black : Colors.white;
+    final textColor = alignment == CrossAxisAlignment.end
+        ? Colors.black
+        : Colors.white;
     final colorizeColors = [
       textColor,
       textColor,
@@ -231,18 +261,19 @@ class LineBuilder {
       //handle FH layout with gray background for sub-lines
       if (line.contains("[subLineEnd]")) {
         FrosthavenConverter.buildFHStyleBackgrounds(
-            lines,
-            lastLineTextPartListRowContent,
-            rowMainAxisAlignment,
-            scale,
-            isInRow,
-            isInColumn,
-            isColumnInRow,
-            hasInnerRow,
-            widgetsInColumn,
-            widgetsInRow,
-            widgetsInInnerRow,
-            isBossStatCard);
+          lines,
+          lastLineTextPartListRowContent,
+          rowMainAxisAlignment,
+          scale,
+          isInRow,
+          isInColumn,
+          isColumnInRow,
+          hasInnerRow,
+          widgetsInColumn,
+          widgetsInRow,
+          widgetsInInnerRow,
+          isBossStatCard,
+        );
         continue;
       }
 
@@ -322,8 +353,14 @@ class LineBuilder {
 
         if (frosthavenStyle && conditional) {
           //might need ot check if in column or row here
-          FrosthavenConverter.applyConditionalGraphics(widgetsInColumn, scale,
-              elementUse, rightMargin, isBossStatCard, row);
+          FrosthavenConverter.applyConditionalGraphics(
+            widgetsInColumn,
+            scale,
+            elementUse,
+            rightMargin,
+            isBossStatCard,
+            row,
+          );
         } else {
           widgetsInColumn.add(row);
         }
@@ -361,14 +398,21 @@ class LineBuilder {
           crossAxisAlignment: CrossAxisAlignment.center,
           mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: rowMainAxisAlignment,
-          children:
-              columnHack ? widgetsInRow.sublist(1) : widgetsInRow.toList(),
+          children: columnHack
+              ? widgetsInRow.sublist(1)
+              : widgetsInRow.toList(),
         );
         widgetsInRow = [];
 
         if (frosthavenStyle && conditional) {
           FrosthavenConverter.applyConditionalGraphics(
-              lines, scale, elementUse, rightMargin, isBossStatCard, row);
+            lines,
+            scale,
+            elementUse,
+            rightMargin,
+            isBossStatCard,
+            row,
+          );
         } else {
           lines.add(row);
         }
@@ -380,7 +424,8 @@ class LineBuilder {
       }
 
       if (line.startsWith('¤')) {
-        double scaleConstant = _kImageScaleBase *
+        double scaleConstant =
+            _kImageScaleBase *
             _kImageScaleAsset; //this is because of the actual size of the assets
         if (isElement(line.substring(1))) {
           //because we added new graphics for these that are bigger
@@ -436,7 +481,8 @@ class LineBuilder {
               height: styleToUse == styles.dividerThin
                   ? _kDividerThinImageHeight * scale
                   : _kDividerImageHeight * scale,
-              width: _kDividerImageWidth *
+              width:
+                  _kDividerImageWidth *
                   scale, //actually 40, but some layout might depend on wider size so not changing now
               filterQuality: powerAwareFilterQuality(),
               semanticLabel: "divider",
@@ -475,8 +521,13 @@ class LineBuilder {
         //disable apply stats (for granted lines) //Too bad it doesn't work here
         line = line.substring(1, line.length);
       } else if (applyStats && monster != null) {
-        List<String> statLines =
-            StatApplier.applyMonsterStats(line, sizeToken, monster, applyAll);
+        List<String> statLines = StatApplier.applyMonsterStats(
+          line,
+          sizeToken,
+          monster,
+          applyAll,
+          targetMod,
+        );
         line = statLines.removeAt(0);
         if (statLines.isNotEmpty) {
           localStrings.insertAll(i + 1, statLines);
@@ -502,7 +553,8 @@ class LineBuilder {
             }
             if (left) {
               RegExp regEx = RegExp(
-                  r"(?=.*[a-z])"); //black versions exist for all tokens containing lower case letters
+                r"(?=.*[a-z])",
+              ); //black versions exist for all tokens containing lower case letters
               final tokenVal = tokens[iconToken];
               if (tokenVal != null && regEx.hasMatch(tokenVal)) {
                 iconGfx += "_black";
@@ -515,7 +567,8 @@ class LineBuilder {
               Image lastImage = (child is Image)
                   ? child
                   : (child as OverflowBox).child as Image;
-              textPartListRowContent.add(Container(
+              textPartListRowContent.add(
+                Container(
                   color: debugColors ? Colors.amber : null,
                   //margin: margin,
                   child: Stack(
@@ -523,85 +576,114 @@ class LineBuilder {
                     children: [
                       lastImage,
                       Positioned(
-                          width: frosthavenStyle
-                              ? (styleToUse.fontSize ?? 0.0) *
-                                      _kUseFHWidthRatio +
+                        width: frosthavenStyle
+                            ? (styleToUse.fontSize ?? 0.0) * _kUseFHWidthRatio +
                                   scale * _kUseFHWidthAdd
-                              : (styleToUse.fontSize ?? 0.0) * _kUseGHRatio,
-                          bottom: 0,
-                          left: frosthavenStyle ? _kUseLeft * scale : 0.0,
-                          //why left?!
+                            : (styleToUse.fontSize ?? 0.0) * _kUseGHRatio,
+                        bottom: 0,
+                        left: frosthavenStyle ? _kUseLeft * scale : 0.0,
+                        //why left?!
 
-                          child: Image(
-                            height: frosthavenStyle
-                                ? (styleToUse.fontSize ?? 0.0) *
+                        child: Image(
+                          height: frosthavenStyle
+                              ? (styleToUse.fontSize ?? 0.0) *
                                     _kUseFHHeightRatio
-                                : (styleToUse.fontSize ?? 0.0) * _kUseGHRatio,
-                            fit: BoxFit.fitHeight,
-                            filterQuality: powerAwareFilterQuality(),
-                            semanticLabel: iconGfx,
-                            image: AssetImage(
-                                "assets/images/abilities/${iconGfx + imageSuffix}.png"),
-                          ))
+                              : (styleToUse.fontSize ?? 0.0) * _kUseGHRatio,
+                          fit: BoxFit.fitHeight,
+                          filterQuality: powerAwareFilterQuality(),
+                          semanticLabel: iconGfx,
+                          image: AssetImage(
+                            "assets/images/abilities/${iconGfx + imageSuffix}.png",
+                          ),
+                        ),
+                      ),
                     ],
-                  )));
-              textPartListRowContent.add(Container(
+                  ),
+                ),
+              );
+              textPartListRowContent.add(
+                Container(
                   color: debugColors ? Colors.red : null,
                   padding: EdgeInsets.only(
-                      top: getTopPaddingForStyle(styles.normal) *
-                          _kUseFHHeightRatio),
-                  child: Text(frosthavenStyle ? " :" : " : ",
-                      style: styles.normal)));
+                    top:
+                        getTopPaddingForStyle(styles.normal) *
+                        _kUseFHHeightRatio,
+                  ),
+                  child: Text(
+                    frosthavenStyle ? " :" : " : ",
+                    style: styles.normal,
+                  ),
+                ),
+              );
             } else {
               double height = _getIconHeight(
-                  iconToken, styleToUse.fontSize ?? 0.0, frosthavenStyle);
+                iconToken,
+                styleToUse.fontSize ?? 0.0,
+                frosthavenStyle,
+              );
               if (addText) {
                 String? iconTokenText = tokens[iconToken];
                 if (frosthavenStyle) {
                   iconTokenText = null;
                 } else if (iconTokenText != null) {
-                  iconTokenText =
-                      getIt<TranslationService>().t(iconTokenText);
+                  iconTokenText = getIt<TranslationService>().t(iconTokenText);
                   //TODO: add animation on other texts too? and need to animate icons as well then for FH style
-                  bool shouldAnimate =
-                      shouldAnimateLine(line, monster, animate);
+                  bool shouldAnimate = shouldAnimateLine(
+                    line,
+                    monster,
+                    animate,
+                  );
 
-                  textPartListRowContent.add(Container(
+                  textPartListRowContent.add(
+                    Container(
                       color: debugColors ? Colors.red : null,
                       padding: EdgeInsets.only(
-                          top: getTopPaddingForStyle(styleToUse)),
+                        top: getTopPaddingForStyle(styleToUse),
+                      ),
                       child: shouldAnimate
                           ? RepaintBoundary(
                               child: AnimatedTextKit(
-                              repeatForever: true,
-                              //pause: const Duration(milliseconds: textAnimationDelay),
-                              animatedTexts: [
-                                ColorizeAnimatedText(
-                                  iconTokenText,
-                                  speed: Duration(
-                                      milliseconds: (animationSpeed /
-                                              iconTokenText.length)
-                                          .ceil()),
-                                  textStyle: styleToUse,
-                                  colors: colorizeColors,
-                                ),
-                              ],
-                              // isRepeatingAnimation: true,
-                            ))
-                          : Text(iconTokenText, style: styleToUse)));
+                                repeatForever: true,
+                                //pause: const Duration(milliseconds: textAnimationDelay),
+                                animatedTexts: [
+                                  ColorizeAnimatedText(
+                                    iconTokenText,
+                                    speed: Duration(
+                                      milliseconds:
+                                          (animationSpeed /
+                                                  iconTokenText.length)
+                                              .ceil(),
+                                    ),
+                                    textStyle: styleToUse,
+                                    colors: colorizeColors,
+                                  ),
+                                ],
+                                // isRepeatingAnimation: true,
+                              ),
+                            )
+                          : Text(iconTokenText, style: styleToUse),
+                    ),
+                  );
                 }
               }
               bool mainLine =
                   styleToUse == styles.normal || styleToUse == styles.elite;
               EdgeInsetsGeometry margin = _getMarginForToken(
-                  iconToken, height, mainLine, alignment, frosthavenStyle);
+                iconToken,
+                height,
+                mainLine,
+                alignment,
+                frosthavenStyle,
+              );
 
               String imagePath = "assets/images/abilities/$iconGfx.png";
               if (imageSuffix.isNotEmpty && hasOldStyle) {
                 imagePath = "assets/images/abilities/$iconGfx$imageSuffix.png";
               }
-              bool overflow =
-                  FrosthavenConverter.shouldOverflow(frosthavenStyle, iconGfx);
+              bool overflow = FrosthavenConverter.shouldOverflow(
+                frosthavenStyle,
+                iconGfx,
+              );
               double heightMod = mainLine
                   ? _kHeightModMainLine
                   : _kSubLineHeightMod; //to make sub line conditions have larger size and overflow on FH style
@@ -616,20 +698,21 @@ class LineBuilder {
                 image: AssetImage(imagePath),
               );
               child = Container(
-                  color: debugColors ? Colors.blue : null,
-                  height: height,
-                  width: overflow ? height : null,
-                  margin: margin,
-                  clipBehavior: Clip.none,
-                  child: overflow
-                      ? OverflowBox(
-                          minWidth: 0.0,
-                          minHeight: 0.0,
-                          maxHeight: double.infinity,
-                          maxWidth: double.infinity,
-                          child: child,
-                        )
-                      : child);
+                color: debugColors ? Colors.blue : null,
+                height: height,
+                width: overflow ? height : null,
+                margin: margin,
+                clipBehavior: Clip.none,
+                child: overflow
+                    ? OverflowBox(
+                        minWidth: 0.0,
+                        minHeight: 0.0,
+                        maxHeight: double.infinity,
+                        maxWidth: double.infinity,
+                        child: child,
+                      )
+                    : child,
+              );
 
               textPartListRowContent.add(child);
             }
@@ -644,11 +727,15 @@ class LineBuilder {
                 textPart = line.substring(partStartIndex, i - 1);
               }
 
-              textPartListRowContent.add(Container(
+              textPartListRowContent.add(
+                Container(
                   color: debugColors ? Colors.red : null,
-                  padding:
-                      EdgeInsets.only(top: getTopPaddingForStyle(styleToUse)),
-                  child: Text(textPart, style: styleToUse)));
+                  padding: EdgeInsets.only(
+                    top: getTopPaddingForStyle(styleToUse),
+                  ),
+                  child: Text(textPart, style: styleToUse),
+                ),
+              );
             }
             isIconPart = true;
           }
@@ -667,11 +754,12 @@ class LineBuilder {
         }
         if (line[i] == "Å") {
           styleToUse = TextStyle(
-              backgroundColor: debugColors ? Colors.amber : null,
-              fontFamily: 'Majalla',
-              color: Colors.transparent,
-              fontSize: _kMidFontSizeGH * scale,
-              height: _kHeightModMainLine);
+            backgroundColor: debugColors ? Colors.amber : null,
+            fontFamily: 'Majalla',
+            color: Colors.transparent,
+            fontSize: _kMidFontSizeGH * scale,
+            height: _kHeightModMainLine,
+          );
         }
       }
 
@@ -680,34 +768,40 @@ class LineBuilder {
 
       if (partStartIndex < line.length) {
         String textPart = line.substring(partStartIndex, line.length);
-        textPartListRowContent.add(Container(
+        textPartListRowContent.add(
+          Container(
             color: debugColors ? Colors.red : null,
             padding: EdgeInsets.only(top: getTopPaddingForStyle(styleToUse)),
             child: shouldAnimate
                 ? RepaintBoundary(
                     child: AnimatedTextKit(
-                    repeatForever: true,
-                    //pause: const Duration(milliseconds: textAnimationDelay),
-                    animatedTexts: [
-                      ColorizeAnimatedText(
-                        speed: Duration(
-                            milliseconds:
-                                (animationSpeed / textPart.length).ceil()),
-                        textPart,
-                        textStyle: styleToUse,
-                        colors: colorizeColors,
-                      ),
-                    ],
-                    // isRepeatingAnimation: true,
-                  ))
-                : Text(textPart, style: styleToUse)));
+                      repeatForever: true,
+                      //pause: const Duration(milliseconds: textAnimationDelay),
+                      animatedTexts: [
+                        ColorizeAnimatedText(
+                          speed: Duration(
+                            milliseconds: (animationSpeed / textPart.length)
+                                .ceil(),
+                          ),
+                          textPart,
+                          textStyle: styleToUse,
+                          colors: colorizeColors,
+                        ),
+                      ],
+                      // isRepeatingAnimation: true,
+                    ),
+                  )
+                : Text(textPart, style: styleToUse),
+          ),
+        );
       }
 
       Row row = Row(
-          mainAxisSize: MainAxisSize.max,
-          crossAxisAlignment: CrossAxisAlignment.center,
-          mainAxisAlignment: rowMainAxisAlignment,
-          children: textPartListRowContent);
+        mainAxisSize: MainAxisSize.max,
+        crossAxisAlignment: CrossAxisAlignment.center,
+        mainAxisAlignment: rowMainAxisAlignment,
+        children: textPartListRowContent,
+      );
 
       if (isRightPartOfLastLine) {
         if (hasInnerRow) {
@@ -728,10 +822,11 @@ class LineBuilder {
         textPartListRowContent.insertAll(0, lastLineTextPartListRowContent);
 
         row = Row(
-            mainAxisSize: MainAxisSize.max,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            mainAxisAlignment: rowMainAxisAlignment,
-            children: textPartListRowContent);
+          mainAxisSize: MainAxisSize.max,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          mainAxisAlignment: rowMainAxisAlignment,
+          children: textPartListRowContent,
+        );
       }
 
       if (hasInnerRow) {
@@ -749,7 +844,10 @@ class LineBuilder {
   }
 
   static double _getIconHeight(
-      String iconToken, double height, bool isFrosthavenStyle) {
+    String iconToken,
+    double height,
+    bool isFrosthavenStyle,
+  ) {
     if (isElement(iconToken)) {
       //FH style: elements have same size as regular icons
       return isFrosthavenStyle ? height : height * _kUseGHRatio;
@@ -760,8 +858,13 @@ class LineBuilder {
     return height;
   }
 
-  static EdgeInsetsGeometry _getMarginForToken(String iconToken, double height,
-      bool mainLine, CrossAxisAlignment alignment, bool isFrostHavenStyle) {
+  static EdgeInsetsGeometry _getMarginForToken(
+    String iconToken,
+    double height,
+    bool mainLine,
+    CrossAxisAlignment alignment,
+    bool isFrostHavenStyle,
+  ) {
     double margin = _kMarginCenterRatio;
 
     if (alignment != CrossAxisAlignment.center) {
@@ -810,14 +913,17 @@ class LineBuilder {
       } else if (isFrostHavenStyle && iconToken != "target") {
         //need more margin around the over sized condition gfx
         return EdgeInsets.only(
-            left: _kConditionMarginRatio * height,
-            right: _kConditionMarginRatio * height);
+          left: _kConditionMarginRatio * height,
+          right: _kConditionMarginRatio * height,
+        );
       }
     }
     if (isFrostHavenStyle) {
       return EdgeInsets.zero;
     }
     return EdgeInsets.only(
-        left: _kMarginStatRatio * height, right: _kMarginStatRatio * height);
+      left: _kMarginStatRatio * height,
+      right: _kMarginStatRatio * height,
+    );
   }
 }

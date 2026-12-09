@@ -15,21 +15,28 @@ class StatApplier {
   static const int _kTokenEndOffset = 2;
   static const int _kRangeZero = 0;
   static const int _kResultFloor = 0;
-  static List<String> applyMonsterStats(final String lineInput,
-      String sizeToken, Monster monster, bool forceShowAll,
-      [Settings? settings]) {
+  static List<String> applyMonsterStats(
+    final String lineInput,
+    String sizeToken,
+    Monster monster,
+    bool forceShowAll,
+    int? targetMod, [
+    Settings? settings,
+  ]) {
     bool showElite = false;
     final noStandees = (settings ?? getIt<Settings>()).noStandees.value;
     if ((noStandees && monster.isActive) ||
         monster.monsterInstances.firstWhereOrNull(
-                (element) => element.type == MonsterType.elite) !=
+              (element) => element.type == MonsterType.elite,
+            ) !=
             null) {
       showElite = true;
     }
     bool showNormal = false;
     if ((noStandees && monster.isActive) ||
         monster.monsterInstances.firstWhereOrNull(
-                (element) => element.type != MonsterType.elite) !=
+              (element) => element.type != MonsterType.elite,
+            ) !=
             null) {
       showNormal = true;
     }
@@ -41,8 +48,14 @@ class StatApplier {
     List<String> retVal = [];
 
     //get the data
-    final normalTokens = _getStatTokens(monster, false);
-    final eliteTokens = _getStatTokens(monster, true);
+    var normalTokens = _getStatTokens(monster, false);
+    var eliteTokens = _getStatTokens(monster, true);
+
+    //hack for cards that modify nr of targets
+    if (targetMod != null && targetMod != 0) {
+      normalTokens.update("target", (value) => value + targetMod!);
+      eliteTokens.update("target", (value) => value + targetMod!);
+    }
 
     RegExp regExpNumbers = RegExp(r'^[\d ()xCL/*+-]+$');
     //first pass fix values only
@@ -61,20 +74,20 @@ class StatApplier {
         }
       }
       if (!isInToken &&
-                  (line[i] == '+' ||
-                      line[i] == '-' ||
-                      line[i] == 'C' ||
-                      line[i] == 'L') ||
-              line[i] ==
-                  'X' || //hax: X doesn't work in formula, but if a formula starts wit X it should bork. Hopefully there are no wild 'X's anywhere.
-              (line[i].contains(regExpNumbers) &&
-                      lastToken
-                          .isEmpty) //plain numbers cant be calculated for tokens (e.g. attack 1 is not same as attack +1)
-                  &&
-                  (i == 0 ||
-                      line[i - 1] ==
-                          ' ') //supposing there is always a leading whitespace to any formula
-          ) {
+              (line[i] == '+' ||
+                  line[i] == '-' ||
+                  line[i] == 'C' ||
+                  line[i] == 'L') ||
+          line[i] ==
+              'X' || //hax: X doesn't work in formula, but if a formula starts wit X it should bork. Hopefully there are no wild 'X's anywhere.
+          (line[i].contains(regExpNumbers) &&
+                  lastToken
+                      .isEmpty) //plain numbers cant be calculated for tokens (e.g. attack 1 is not same as attack +1)
+              &&
+              (i == 0 ||
+                  line[i - 1] ==
+                      ' ') //supposing there is always a leading whitespace to any formula
+              ) {
         String formula = line[i];
         int startIndex = i;
         int endIndex = i;
@@ -129,12 +142,22 @@ class StatApplier {
           } else {
             int? result = StatCalculator.calculateFormula(formula);
             if (result != null) {
+              //cant get here because no +
+              targetMod = 5;
+              if (targetMod != null && targetMod != 0) {
+                //if target
+                result += targetMod;
+              }
+
               if (result < 0) {
                 //just some nicety. probably never applies
                 result = 0;
               }
               line = line.replaceRange(
-                  startIndex, endIndex + 1, result.toString());
+                startIndex,
+                endIndex + 1,
+                result.toString(),
+              );
             }
           }
         }
@@ -186,7 +209,8 @@ class StatApplier {
                   } else {
                     if (kDebugMode) {
                       print(
-                          "failed calculation for formula: ${nr}for token: $token");
+                        "failed calculation for formula: ${nr}for token: $token",
+                      );
                     }
                   }
                   break;
@@ -208,17 +232,18 @@ class StatApplier {
   }
 
   static List<String> _applyStatForToken(
-      String formula,
-      String line,
-      String sizeModifier,
-      int startIndex,
-      int endIndex,
-      Monster monster,
-      bool showNormal,
-      bool showElite,
-      String lastToken,
-      Map<String, int> normalTokens,
-      Map<String, int> eliteTokens) {
+    String formula,
+    String line,
+    String sizeModifier,
+    int startIndex,
+    int endIndex,
+    Monster monster,
+    bool showNormal,
+    bool showElite,
+    String lastToken,
+    Map<String, int> normalTokens,
+    Map<String, int> eliteTokens,
+  ) {
     if (!showElite && !showNormal) {
       return [line];
     }
@@ -247,8 +272,9 @@ class StatApplier {
         }
       }
 
-      RegExp regEx =
-          RegExp(r"(?=.*[a-z])"); //not sure why I do this. only letters?
+      RegExp regEx = RegExp(
+        r"(?=.*[a-z])",
+      ); //not sure why I do this. only letters?
       for (final item in normalTokens.keys) {
         if (regEx.hasMatch(item)) {
           if (item != "shield" &&
