@@ -86,6 +86,7 @@
       "gfx": "Harrower Infester",
       "display": "Harrower Infester",
       "deck": "Harrower Infester (FH)",
+      "hidden": true,
       "count": 4,
       "levels": [
         {
@@ -134,6 +135,7 @@
       "gfx": "Harrower Infester",
       "display": "Harrower Infester",
       "deck": "Harrower Infester (FH)",
+      "hidden": true,
       "count": 4,
       "levels": [
         {

@@ -113,6 +113,7 @@ class LineBuilder {
     "empower": "EMPOWER",
     "bless": "BLESS",
     "safeguard": "SAFEGUARD",
+    "blind": "BLIND",
     "flip": "ROLLING",
     "damage": "damage",
     "and": "and",
@@ -905,6 +906,7 @@ class LineBuilder {
         iconToken == "brittle" ||
         iconToken == "invisible" ||
         iconToken == "safeguard" ||
+        iconToken == "blind" ||
         iconToken == "muddle") {
       //todo; optimize with else and no strcmp
       if (mainLine) {

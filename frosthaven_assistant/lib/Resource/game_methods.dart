@@ -507,6 +507,7 @@ class GameMethods {
         edition == "Buttons and Bugs" ||
         edition == "Gloomhaven 2nd Edition" ||
         edition == "Skulls in the Snow" ||
+        edition == "Dunehaven" ||
         edition == "Mercenary Packs";
   }
 
@@ -554,6 +555,9 @@ class GameMethods {
       return true;
     }
     if (campaign == "CCUG") {
+      return true;
+    }
+    if (campaign == "Dunehaven") {
       return true;
     }
     return false;

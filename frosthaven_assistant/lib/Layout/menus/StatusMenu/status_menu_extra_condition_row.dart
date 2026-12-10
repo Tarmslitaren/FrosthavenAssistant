@@ -44,6 +44,7 @@ class StatusMenuExtraConditionRow extends StatelessWidget {
           if (showCustomContent) btn(Condition.infect),
           if (!isSummon) btn(Condition.impair),
           if (showCustomContent) btn(Condition.rupture),
+          if (showCustomContent) btn(Condition.blind),
         ],
       );
     }
