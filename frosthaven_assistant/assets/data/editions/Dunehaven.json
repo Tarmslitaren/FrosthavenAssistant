@@ -174,6 +174,62 @@
           "elite": {"health": 19, "move": 4, "attack": 4,"attributes": ["%blind%"]}
         }
       ]
+    },
+    "Manic Hewer": {
+      "deck": "Boss (FH)",
+      "display": "Manic Hewer",
+      "gfx": "Manic Hewer",
+      "count": 1,
+      "levels": [
+        {
+          "level": 0, "health": "Cx10", "move": 2, "attack": 3,
+          "special1": ["[r]","[c]","%move% -1 %jump%, %attack% - 1", "[s]",  "%dark%%use%","^+1 %attack%, %push% 2", "[/s]" , "[/c]", "¤aoe-arc-3","%air%", "[/r]"],
+          "special2": ["[r]","[c]","*Move as far from the focus as possible", "*while still within %range% 3 of them", "%attack% + 0", "^%range% 3","[s]", "%air%%use%", "%immobilize%", "[/s]", "[/c]", "%dark%", "[/r]" ],
+          "immunities": ["%immobilize%", "%blind%", "%curse%", "%poison%", "%disarm%", "%stun%"]
+        },
+        {
+          "level": 1, "health": "Cx13", "move": 3, "attack": 3,
+          "special1": ["[r]","[c]","%move% -1 %jump%, %attack% - 1", "[s]",  "%dark%%use%","^+1 %attack%, %push% 2", "[/s]" , "[/c]", "¤aoe-arc-3","%air%", "[/r]"],
+          "special2": ["[r]","[c]","*Move as far from the focus as possible", "*while still within %range% 3 of them", "%attack% + 0", "^%range% 3","[s]", "%air%%use%", "%immobilize%", "[/s]", "[/c]", "%dark%", "[/r]" ],
+          "immunities": ["%immobilize%", "%blind%", "%curse%", "%poison%", "%disarm%", "%stun%"]
+        },
+        {
+          "level": 2, "health": "Cx16", "move": 3, "attack": 4,
+          "special1": ["[r]","[c]","%move% -1 %jump%, %attack% - 1", "[s]",  "%dark%%use%","^+1 %attack%, %push% 2", "[/s]" , "[/c]", "¤aoe-arc-3","%air%", "[/r]"],
+          "special2": ["[r]","[c]","*Move as far from the focus as possible", "*while still within %range% 3 of them", "%attack% + 0", "^%range% 3","[s]", "%air%%use%", "%immobilize%", "[/s]", "[/c]", "%dark%", "[/r]" ],
+          "immunities": ["%immobilize%", "%blind%", "%curse%", "%poison%", "%disarm%", "%stun%"]
+        },
+        {
+          "level": 3, "health": "Cx19", "move": 3, "attack": 5,
+          "special1": ["[r]","[c]","%move% -1 %jump%, %attack% - 1", "[s]",  "%dark%%use%","^+1 %attack%, %push% 2", "[/s]" , "[/c]", "¤aoe-arc-3","%air%", "[/r]"],
+          "special2": ["[r]","[c]","*Move as far from the focus as possible", "*while still within %range% 3 of them", "%attack% + 0", "^%range% 3","[s]", "%air%%use%", "%immobilize%", "[/s]", "[/c]", "%dark%", "[/r]" ],
+          "immunities": ["%immobilize%", "%blind%", "%curse%", "%poison%", "%disarm%", "%stun%"]
+        },
+        {
+          "level": 4, "health": "Cx23", "move": 4, "attack": 5,
+          "special1": ["[r]","[c]","%move% -1 %jump%, %attack% - 1", "[s]",  "%dark%%use%","^+1 %attack%, %push% 2", "[/s]" , "[/c]", "¤aoe-arc-3","%air%", "[/r]"],
+          "special2": ["[r]","[c]","*Move as far from the focus as possible", "*while still within %range% 3 of them", "%attack% + 0", "^%range% 3","[s]", "%air%%use%", "%immobilize%", "[/s]", "[/c]", "%dark%", "[/r]" ],
+          "immunities": ["%immobilize%", "%blind%", "%curse%", "%poison%", "%disarm%", "%stun%"]
+        },
+        {
+          "level": 5, "health": "Cx26", "move": 4, "attack": 6,
+          "special1": ["[r]","[c]","%move% -1 %jump%, %attack% - 1", "[s]",  "%dark%%use%","^+1 %attack%, %push% 2", "[/s]" , "[/c]", "¤aoe-arc-3","%air%", "[/r]"],
+          "special2": ["[r]","[c]","*Move as far from the focus as possible", "*while still within %range% 3 of them", "%attack% + 0", "^%range% 3","[s]", "%air%%use%", "%immobilize%", "[/s]", "[/c]", "%dark%", "[/r]" ],
+          "immunities": ["%immobilize%", "%blind%", "%curse%", "%poison%", "%disarm%", "%stun%"]
+        },
+        {
+          "level": 6, "health": "Cx30", "move": 5, "attack": 6,
+          "special1": ["[r]","[c]","%move% -1 %jump%, %attack% - 1", "[s]",  "%dark%%use%","^+1 %attack%, %push% 2", "[/s]" , "[/c]", "¤aoe-arc-3","%air%", "[/r]"],
+          "special2": ["[r]","[c]","*Move as far from the focus as possible", "*while still within %range% 3 of them", "%attack% + 0", "^%range% 3","[s]", "%air%%use%", "%immobilize%", "[/s]", "[/c]", "%dark%", "[/r]" ],
+          "immunities": ["%immobilize%", "%blind%", "%curse%", "%poison%", "%disarm%", "%stun%"]
+        },
+        {
+          "level": 7, "health": "Cx35", "move": 5, "attack": 7,
+          "special1": ["[r]","[c]","%move% -1 %jump%, %attack% - 1", "[s]",  "%dark%%use%","^+1 %attack%, %push% 2", "[/s]" , "[/c]", "¤aoe-arc-3","%air%", "[/r]"],
+          "special2": ["[r]","[c]","*Move as far from the focus as possible", "*while still within %range% 3 of them", "%attack% + 0", "^%range% 3","[s]", "%air%%use%", "%immobilize%", "[/s]", "[/c]", "%dark%", "[/r]" ],
+          "immunities": ["%immobilize%", "%blind%", "%curse%", "%poison%", "%disarm%", "%stun%"]
+        }
+      ]
     }
   },
   "scenarios": {
