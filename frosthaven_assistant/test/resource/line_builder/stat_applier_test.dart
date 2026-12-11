@@ -33,13 +33,13 @@ void main() {
   group('StatApplier.applyMonsterStats – plain text', () {
     test('line with no formula is returned unchanged', () {
       final result =
-          StatApplier.applyMonsterStats('Move 3', '', zealot(), false);
+          StatApplier.applyMonsterStats('Move 3', '', zealot(), false, null);
       expect(result, equals(['Move 3']));
     });
 
     test('line with pure text and token name unchanged', () {
       final result =
-          StatApplier.applyMonsterStats('%attack%', '', zealot(), false);
+          StatApplier.applyMonsterStats('%attack%', '', zealot(), false, null);
       expect(result, equals(['%attack%']));
     });
 
@@ -47,7 +47,7 @@ void main() {
       // "3" alone at position 0 is a plain number; no token → calculateFormula("3")=3
       // but length must be >2 or formula must have lastToken; "3" alone is length 1 → not applied
       final result =
-          StatApplier.applyMonsterStats('3', '', zealot(), false);
+          StatApplier.applyMonsterStats('3', '', zealot(), false, null);
       expect(result, equals(['3']));
     });
   });
@@ -58,13 +58,13 @@ void main() {
     test('%attack% +0 unchanged when no standees and forceShowAll=false', () {
       // showNormal=false, showElite=false → line returned as-is
       final result = StatApplier.applyMonsterStats(
-          '%attack% +0', '', zealot(), false);
+          '%attack% +0', '', zealot(), false, null);
       expect(result, equals(['%attack% +0']));
     });
 
     test('%move% +1 unchanged when no standees and forceShowAll=false', () {
       final result = StatApplier.applyMonsterStats(
-          '%move% +1', '', zealot(), false);
+          '%move% +1', '', zealot(), false, null);
       expect(result, equals(['%move% +1']));
     });
   });
@@ -75,20 +75,20 @@ void main() {
     test('%attack% +0 with forceShowAll splits into multiple results', () {
       // normal attack=2, elite attack=3; formula "+0" → normal=2, elite=3
       final result = StatApplier.applyMonsterStats(
-          '%attack% +0', '', zealot(), true);
+          '%attack% +0', '', zealot(), true, null);
       expect(result.length, greaterThan(1));
     });
 
     test('normal result contains the computed normal attack value', () {
       final result = StatApplier.applyMonsterStats(
-          '%attack% +0', '', zealot(), true);
+          '%attack% +0', '', zealot(), true, null);
       // First string contains "%attack% 2/" (the normal result)
       expect(result.first, contains('2'));
     });
 
     test('elite result contains the computed elite attack value', () {
       final result = StatApplier.applyMonsterStats(
-          '%attack% +0', '', zealot(), true);
+          '%attack% +0', '', zealot(), true, null);
       // Second string is the elite part starting with "!"
       final elite = result.firstWhere((s) => s.startsWith('!'));
       expect(elite, contains('3'));
@@ -97,7 +97,7 @@ void main() {
     test('%attack% +1 adds 1 to both normal and elite values', () {
       // normal=2+1=3, elite=3+1=4
       final result = StatApplier.applyMonsterStats(
-          '%attack% +1', '', zealot(), true);
+          '%attack% +1', '', zealot(), true, null);
       expect(result.first, contains('3'));
       final elite = result.firstWhere((s) => s.startsWith('!'));
       expect(elite, contains('4'));
@@ -106,7 +106,7 @@ void main() {
     test('%attack% -1 subtracts 1 (clamps to 0 if negative)', () {
       // normal=2-1=1, elite=3-1=2
       final result = StatApplier.applyMonsterStats(
-          '%attack% -1', '', zealot(), true);
+          '%attack% -1', '', zealot(), true, null);
       expect(result.first, contains('1'));
       final elite = result.firstWhere((s) => s.startsWith('!'));
       expect(elite, contains('2'));
@@ -118,14 +118,14 @@ void main() {
   group('StatApplier.applyMonsterStats – forceShowAll move', () {
     test('%move% +0 yields Zealot move value (2)', () {
       final result = StatApplier.applyMonsterStats(
-          '%move% +0', '', zealot(), true);
+          '%move% +0', '', zealot(), true, null);
       expect(result.first, contains('2'));
     });
 
     test('%move% +2 yields Zealot move+2 (4) for both', () {
       // normal move=2+2=4, elite move=2+2=4
       final result = StatApplier.applyMonsterStats(
-          '%move% +2', '', zealot(), true);
+          '%move% +2', '', zealot(), true, null);
       expect(result.first, contains('4'));
     });
   });
@@ -137,7 +137,7 @@ void main() {
       AddStandeeCommand(1, null, 'Zealot', MonsterType.normal, false, gameState: getIt<GameState>())
           .execute();
       final result = StatApplier.applyMonsterStats(
-          '%attack% +0', '', zealot(), false);
+          '%attack% +0', '', zealot(), false, null);
       // showNormal=true, showElite=false
       expect(result.first, contains('2'));
       // No elite part
@@ -149,7 +149,7 @@ void main() {
       AddStandeeCommand(1, null, 'Zealot', MonsterType.elite, false, gameState: getIt<GameState>())
           .execute();
       final result = StatApplier.applyMonsterStats(
-          '%attack% +0', '', zealot(), false);
+          '%attack% +0', '', zealot(), false, null);
       // showElite=true → split output with both values
       expect(result.length, greaterThan(1));
       expect(result.any((s) => s.contains('3')), isTrue);
@@ -163,14 +163,14 @@ void main() {
     test('C+L formula (≥3 chars, no token) is evaluated', () {
       // With level=1 and 0 characters (C clamped to 2): C+L = 2+1 = 3
       final result = StatApplier.applyMonsterStats(
-          'C+L health', '', zealot(), false);
+          'C+L health', '', zealot(), false, null);
       expect(result.first, contains('3'));
     });
 
     test('plain number ≥3 digits is evaluated as formula', () {
       // "100" is 3 chars and contains only digits; calculateFormula("100")=100
       final result = StatApplier.applyMonsterStats(
-          '100 damage', '', zealot(), false);
+          '100 damage', '', zealot(), false, null);
       expect(result.first, contains('100'));
     });
   });
@@ -192,7 +192,7 @@ void main() {
 
     test('%shield% +0 with Black Sludge yields shield value 1', () {
       final result = StatApplier.applyMonsterStats(
-          '%shield% +0', '', blackSludge(), true);
+          '%shield% +0', '', blackSludge(), true, null);
       expect(result.first, contains('1'));
     });
   });

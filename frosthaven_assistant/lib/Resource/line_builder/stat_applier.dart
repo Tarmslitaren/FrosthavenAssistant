@@ -142,13 +142,6 @@ class StatApplier {
           } else {
             int? result = StatCalculator.calculateFormula(formula);
             if (result != null) {
-              //cant get here because no +
-              targetMod = 5;
-              if (targetMod != null && targetMod != 0) {
-                //if target
-                result += targetMod;
-              }
-
               if (result < 0) {
                 //just some nicety. probably never applies
                 result = 0;
