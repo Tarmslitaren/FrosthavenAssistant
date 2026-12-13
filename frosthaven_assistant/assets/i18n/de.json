@@ -5,8 +5,8 @@
     "tokenPlaceholders": "Strings containing %token% placeholders (e.g. %attack%, %range%, %poison%) must keep those placeholders unchanged in the translated value."
   },
   "names": {
-    "Bandit Archer": „Banditen-Schützin",
-    "Bandit Guard": „Banditen-Wache",
+    "Bandit Archer": "Banditen-Schützin",
+    "Bandit Guard": "Banditen-Wache",
     "Mouse": "Maus",
     "Rending Beetle": "Reißkäfer",
     "Arena Sorcerer": "Arena-Zauberer",
