@@ -140,7 +140,14 @@ class _ReconnectBannerState extends State<_ReconnectBanner> {
     ));
     _banner = banner;
     banner.closed.then((_) {
-      if (identical(_banner, banner)) _banner = null;
+      if (!identical(_banner, banner)) return;
+      _banner = null;
+      // Other code clears every snackbar (the toast notifier on a rebuild,
+      // e.g. on resume, or an error toast). If retries are still running,
+      // put the banner, and its close button, straight back.
+      if (mounted && widget.client.isReconnecting) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => _update());
+      }
     });
   }
 

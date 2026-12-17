@@ -2,6 +2,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:frosthaven_assistant/Layout/main_scaffold.dart';
 import 'package:frosthaven_assistant/Resource/state/game_state.dart';
 import 'package:frosthaven_assistant/l10n/app_localizations.dart';
 import 'package:frosthaven_assistant/services/network/client.dart';
@@ -15,6 +16,7 @@ void main() {
   late Client client;
   late MockSettings settings;
   late MockNetwork network;
+  late GameState gameState;
 
   setUp(() {
     settings = MockSettings();
@@ -25,14 +27,21 @@ void main() {
         .thenReturn(ValueNotifier<ClientState>(ClientState.disconnected));
     when(network.networkMessage).thenReturn(ValueNotifier<String>(''));
     when(network.networkMessageIsError).thenReturn(ValueNotifier<bool>(false));
+    gameState = GameState(communication: communication);
     client = Client(
-      gameState: GameState(communication: communication),
+      gameState: gameState,
       communication: communication,
       connection: MockConnection(),
       network: network,
       settings: settings,
     );
   });
+
+  Future<void> frames(WidgetTester tester) async {
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  }
 
   Future<void> pump(WidgetTester tester) => tester.pumpWidget(MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -70,5 +79,55 @@ void main() {
 
     expect(client.isReconnecting, isFalse);
     expect(find.text('Lost connection to server. Reconnecting…'), findsNothing);
+  });
+
+  testWidgets('banner comes back if other code clears the snackbars',
+      (tester) async {
+    // The toast notifier clears all snackbars when it rebuilds, as it does
+    // when the app returns to the foreground (rebuildAllChildren).
+    await tester.pumpWidget(MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: const [Locale('en')],
+      home: Scaffold(
+        body: Stack(children: [
+          ToastNotifier(gameState: gameState),
+          NetworkUI(client: client, network: network, settings: settings),
+        ]),
+      ),
+    ));
+    client.reconnecting.value = true;
+    await frames(tester);
+    expect(find.text('Lost connection to server. Reconnecting…'), findsOneWidget);
+
+    void rebuild(Element e) {
+      e.markNeedsBuild();
+      e.visitChildren(rebuild);
+    }
+
+    tester.element(find.byType(Scaffold)).visitChildren(rebuild);
+    await tester.pump();
+    await frames(tester);
+
+    expect(client.isReconnecting, isTrue);
+    expect(find.text('Lost connection to server. Reconnecting…'), findsOneWidget);
+    expect(find.byIcon(Icons.close), findsOneWidget,
+        reason: 'the way to stop retrying must not disappear');
+  });
+
+  testWidgets('a toast shown over the banner gives way to it again',
+      (tester) async {
+    await pump(tester);
+    client.reconnecting.value = true;
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    // e.g. "Client error: Connection reset by peer" arriving afterwards.
+    final messenger = tester.state<ScaffoldMessengerState>(
+        find.byType(ScaffoldMessenger));
+    messenger.clearSnackBars();
+    messenger.showSnackBar(const SnackBar(content: Text('Client error')));
+    await frames(tester);
+
+    expect(find.text('Lost connection to server. Reconnecting…'), findsOneWidget);
   });
 }

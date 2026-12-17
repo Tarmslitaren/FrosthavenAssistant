@@ -57,6 +57,12 @@ class Connection {
       _destroy(existingConnections);
       socket.setOption(SocketOption.tcpNoDelay, true);
       socket.encoding = utf8;
+      // A write to a socket the other side has reset reports the error on
+      // `done`, which nothing else listens to, so it escaped as an uncaught
+      // error. The read side's onError/onDone already handle the drop.
+      unawaited(socket.done.then<void>((_) {}, onError: (Object e) {
+        log('socket closed with error: $e');
+      }));
       _sockets.add(socket);
     }
   }

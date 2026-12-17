@@ -129,7 +129,9 @@ class Client {
     _serverResponsive = true;
     _missedPongs = 0;
     _connectCancelled = false;
-    _pingGeneration++;
+    // This attempt's generation. Anything that starts another attempt or ends
+    // the connection bumps it, so the attempt can tell it was overtaken.
+    final int attempt = ++_pingGeneration;
     // Bumping the generation retires any chain from a previous connection, so
     // the old chain can no longer stand in for this one — clear the re-entrancy
     // guard too, or a reconnect that happens without an intervening _cleanup()
@@ -139,6 +141,27 @@ class Client {
       int port = int.parse(_settings.lastKnownPort);
       debugPrint("port nr: ${port.toString()}");
       final socket = await _connection.connect(address, port);
+      if (attempt != _pingGeneration) {
+        // Overtaken (e.g. Retry pressed while an automatic retry was in
+        // flight, or disconnected meanwhile). Letting this socket live would
+        // tear down the newer connection when it closes.
+        debugPrint("dropping superseded connection attempt");
+        socket.destroy();
+        return;
+      }
+      if (_settings.server.value) {
+        // This device started hosting while the attempt was in flight.
+        _connection.remove(socket);
+        _stopAutoReconnect();
+        _settings.client.value = ClientState.disconnected;
+        return;
+      }
+      if (_connectCancelled) {
+        // Cancelled (or the banner's X) before the socket existed to abort,
+        // e.g. during the address lookup.
+        _connection.remove(socket);
+        throw const SocketException('connection cancelled');
+      }
       runZonedGuarded(
         () {
           _settings.client.value = ClientState.connected;
@@ -161,6 +184,11 @@ class Client {
         },
       );
     } catch (error) {
+      if (attempt != _pingGeneration) {
+        // A newer attempt (or a disconnect) owns the client state now.
+        debugPrint("superseded connection attempt failed: $error");
+        return;
+      }
       if (retrying && !_connectCancelled) {
         // Stay quiet between attempts: the banner is already showing.
         debugPrint("reconnect attempt failed: $error");
@@ -208,11 +236,19 @@ class Client {
       return;
     }
     final int generation = _pingGeneration;
+    // Only the latest probe judges: two resumes in quick succession (Control
+    // Center twice) share the reply flag, so an earlier probe's timeout could
+    // otherwise read the flag the later one just reset.
+    final int probe = ++_probeCount;
     _receivedSinceProbe = false;
     _send("ping");
     Future.delayed(_resumeProbeTimeout, () {
+      if (probe != _probeCount) return;
       if (!_settings.connectClientOnStartup) {
         return; // the user disconnected in the meantime
+      }
+      if (_network.appInBackground) {
+        return; // gone again; the next resume checks afresh
       }
       final ClientState now = _settings.client.value;
       if (now == ClientState.connecting) {
@@ -231,6 +267,8 @@ class Client {
 
   /// Called when the connection drops without the user asking for it. Starts
   /// background reconnect attempts to the same host.
+  int _probeCount = 0;
+
   void _onUnexpectedDrop() {
     final String address = _settings.lastKnownConnection;
     if (address.isEmpty || _settings.server.value) {

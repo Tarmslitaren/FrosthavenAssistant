@@ -17,6 +17,7 @@ library;
 import 'dart:async';
 import 'dart:convert' show utf8;
 import 'dart:io';
+import 'dart:math' show Random;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -109,21 +110,30 @@ Future<void> waitFor(bool Function() condition, Duration timeout,
   }
 }
 
-/// A port that is free on both IPv4 and IPv6 loopback, picked by the OS so it
-/// can't collide with ports already in use (the switch-host scenario runs a
-/// second host on ::1 with the same port).
+/// A port that is free on both IPv4 and IPv6 loopback (the switch-host
+/// scenario runs a second host on ::1 with the same port).
+///
+/// Picked below the range the OS hands out for port 0 and outgoing
+/// connections (49152+ on macOS, 32768+ on Linux): these hosts go down and
+/// come back on purpose, and while one is down an OS-assigned port could be
+/// given to another test's server or socket, which the reconnecting client
+/// would then reach instead.
+final _random = Random();
 Future<int> freePort() async {
   while (true) {
-    final v4 = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
-    final port = v4.port;
+    final port = 20000 + _random.nextInt(12000);
     try {
-      final v6 = await ServerSocket.bind(InternetAddress.loopbackIPv6, port,
-          v6Only: true);
-      await v6.close();
-      await v4.close();
-      return port;
+      final v4 = await ServerSocket.bind(InternetAddress.loopbackIPv4, port);
+      try {
+        final v6 = await ServerSocket.bind(InternetAddress.loopbackIPv6, port,
+            v6Only: true);
+        await v6.close();
+        return port;
+      } finally {
+        await v4.close();
+      }
     } on SocketException {
-      await v4.close();
+      // In use; try another.
     }
   }
 }

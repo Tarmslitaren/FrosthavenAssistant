@@ -219,6 +219,28 @@ void main() {
       });
     });
 
+    test('two resumes close together: an answered later probe keeps the '
+        'connection', () {
+      fakeAsync((async) {
+        client.connect(_address);
+        async.flushMicrotasks();
+        final onData = verify(communication.listen(captureAny, any, any))
+            .captured
+            .last as void Function(Uint8List);
+
+        client.verifyConnectionAfterResume(_address); // Control Center...
+        async.elapse(const Duration(seconds: 3));
+        client.verifyConnectionAfterResume(_address); // ...and again
+        // The first probe's time is up before the (slow) reply arrives.
+        async.elapse(const Duration(milliseconds: 2500));
+        onData(Uint8List.fromList(utf8.encode('S3nD:pong[EOM]')));
+        async.elapse(const Duration(seconds: 6));
+
+        verify(connection.connect(any, any)).called(1);
+        verifyNever(connection.removeAll());
+      });
+    });
+
     void Function()? currentOnDone() =>
         verify(communication.listen(any, any, captureAny)).captured.last
             as void Function()?;

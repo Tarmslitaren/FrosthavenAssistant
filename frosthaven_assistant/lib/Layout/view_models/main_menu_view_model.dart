@@ -131,6 +131,7 @@ class MainMenuViewModel {
         "(${_network.networkInfo.wifiIPv6.value})";
     _settings.saveToDisk();
     if (!_settings.server.value) {
+      _client.stopReconnecting(); // hosting now, not looking for a host
       _network.server.startServer();
     } else {
       _network.server.stopServer(null);
