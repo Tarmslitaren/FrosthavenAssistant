@@ -217,6 +217,7 @@ class ActionHandler {
     bool isServer = _settings.server.value;
     bool isClient = _settings.client.value == ClientState.connected;
     if (!isClient) {
+      bool redid = false;
       if (commandIndex.value < _commandDescriptions.length - 1) {
         lastEvent.value = const NoEvent();
         commandIndex.value++;
@@ -228,6 +229,7 @@ class ActionHandler {
         nextState.saveToDisk(_gameState);
         //also run generic update ui function
         updateAllUI();
+        redid = true;
         final String redone = _descriptionAt(commandIndex.value);
         if (redone.isNotEmpty) {
           undoNotice.value = UndoNotice(UndoNoticeKind.redo, redone);
@@ -237,8 +239,11 @@ class ActionHandler {
         _communication.sendToAll("redo");
       }
 
-      //send last game state if connected
-      if (isServer) {
+      // Send the new state if connected — only when something was redone:
+      // a redo at the end of the history (two players pressing it at once,
+      // or an older client whose redo is always enabled) must not broadcast
+      // a redo that didn't happen.
+      if (isServer && redid) {
         final idx = commandIndex.value;
         final nextIdx = idx + 1;
         final nextState =
@@ -265,18 +270,14 @@ class ActionHandler {
     command.execute();
     if (_commands.length > commandIndex.value) {
       _commands.insert(commandIndex.value + 1, command);
-      if (!isClient) {
-        _commandDescriptions.insert(commandIndex.value + 1, command.describe());
-      }
     } else {
       _commands.add(command);
-      if (!isClient) _commandDescriptions.add(command.describe());
     }
-    if (isClient) {
-      // A client's names follow the host's positions, not its own commands
-      // list (which only holds this device's actions).
-      recordReceivedAction(commandIndex.value + 1, command.describe());
-    }
+    // Names follow positions in the shared history, not this device's own
+    // commands list: on a host or client that list only holds the actions
+    // made here, so positioning by its length misplaced names (and kept
+    // undone ones) whenever other devices had made the moves.
+    recordReceivedAction(commandIndex.value + 1, command.describe());
 
     // Set event before commandIndex fires so VLB callbacks see the correct value.
     lastEvent.value = command.event;
@@ -285,10 +286,6 @@ class ActionHandler {
     //remove possible redo list
     if (_commands.length - 1 > commandIndex.value) {
       _commands.removeRange(commandIndex.value + 1, _commands.length);
-      if (!isClient) {
-        _commandDescriptions.removeRange(
-            commandIndex.value + 1, _commandDescriptions.length);
-      }
     }
     if (_gameSaveStates.length > commandIndex.value + 1) {
       //remove future game states

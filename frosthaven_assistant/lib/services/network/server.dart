@@ -85,11 +85,10 @@ class Server extends GameServer {
 
   static const String _noEventJson = '{"type":"none"}';
 
-  String _lastSavedState() {
-    return _gameState.gameSaveStates.isNotEmpty
-        ? (_gameState.gameSaveStates.last?.getState() ?? _gameState.toString())
-        : _gameState.toString();
-  }
+  // The host's live state, as every action broadcast sends. (This used to be
+  // the newest snapshot, which after an undo still has the undone actions
+  // applied: a player joining or resyncing then got the wrong board.)
+  String _currentState() => _gameState.toString();
 
   @override
   void updateStateFromMessage(StateUpdateMessage message, Socket client) {
@@ -103,10 +102,14 @@ class Server extends GameServer {
         index: _gameState.commandIndex.value,
         description: commandDescription,
         eventJson: _noEventJson,
-        state: _lastSavedState(),
+        state: _currentState(),
         history: _gameState.commandDescriptions,
       ).encode());
-    } else if (message.index > _gameState.commandIndex.value) {
+    } else if (message.index == _gameState.commandIndex.value + 1) {
+      // Only the very next action is accepted. One built on an older
+      // position (e.g. sent while another player's undo was on its way)
+      // would otherwise silently re-apply what was undone; it falls through
+      // to the Mismatch resync below instead.
       if (message.index >= 0) {
         _gameState.acceptClientAction(message.index, message.description);
       }
@@ -121,11 +124,11 @@ class Server extends GameServer {
             index: _gameState.commandIndex.value,
             description: message.description,
             eventJson: message.eventJson,
-            state: _lastSavedState(),
+            state: _currentState(),
           ).encode(),
           client);
     } else {
-      log('Got same or lower index. ignoring: received index: ${message.indexString} current index ${_gameState.commandIndex.value}');
+      log('Got out-of-turn index, resyncing that client: received index: ${message.indexString} current index ${_gameState.commandIndex.value}');
 
       //overwrite client state with current server state.
       final idx = _gameState.commandIndex.value;
@@ -137,7 +140,7 @@ class Server extends GameServer {
             index: idx,
             description: mismatchDesc,
             eventJson: _noEventJson,
-            state: _lastSavedState(),
+            state: _currentState(),
             history: _gameState.commandDescriptions,
           ).encode()}",
           client);
@@ -169,7 +172,7 @@ class Server extends GameServer {
       index: _gameState.commandIndex.value,
       description: commandDescription,
       eventJson: _noEventJson,
-      state: _lastSavedState(),
+      state: _currentState(),
       history: _gameState.commandDescriptions,
     ).encode();
   }
@@ -255,7 +258,7 @@ class Server extends GameServer {
           index: _gameState.commandIndex.value,
           description: commandDescription,
           eventJson: _noEventJson,
-          state: _lastSavedState(),
+          state: _currentState(),
           history: _gameState.commandDescriptions,
         ).encode(),
         client);

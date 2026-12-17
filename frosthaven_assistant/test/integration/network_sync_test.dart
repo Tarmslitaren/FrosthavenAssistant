@@ -557,6 +557,42 @@ void main() {
       expect(_serverGameState.level.value, 2);
     });
 
+    test('an action based on a position the host has since undone is '
+        'refused, and the player resynced', () async {
+      final client = await WireClient.connect('127.0.0.1', _serverPort);
+      addTearDown(client.close);
+      await client.doInit();
+      _serverGameState.action(SetLevelCommand(2, null));
+      await client.receive();
+      _serverGameState.action(SetLevelCommand(3, null));
+      final atLevel3 = StateEnvelope.tryDecode(await client.receive())!;
+
+      // Another player's undo reaches the host first...
+      _serverGameState.undo();
+      await client.receive();
+      expect(_serverGameState.commandIndex.value, 0);
+
+      // ...then this player's action, built on the pre-undo position.
+      client.send(StateEnvelope(
+        index: atLevel3.index + 1,
+        description: 'StaleAction',
+        eventJson: '{"type":"none"}',
+        state: atLevel3.state,
+      ).encode());
+      final reply = await client.receive();
+
+      expect(reply, startsWith('Mismatch:'),
+          reason: 'the player gets the host\'s current game back');
+      final resync = StateEnvelope.tryDecode(reply.substring(9))!;
+      expect(resync.index, 0);
+      expect(resync.history, _serverGameState.commandDescriptions);
+      expect(_serverGameState.commandIndex.value, 0,
+          reason: 'the undo must not be silently re-applied');
+      expect(_serverGameState.level.value, 2);
+      expect(_serverGameState.commandDescriptions,
+          isNot(contains('StaleAction')));
+    });
+
     test('after a host redo, clients are told the host\'s new position',
         () async {
       final client = await WireClient.connect('127.0.0.1', _serverPort);

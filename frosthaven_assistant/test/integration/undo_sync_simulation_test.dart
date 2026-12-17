@@ -54,7 +54,8 @@ class Device {
   void redo() => gameState.redo();
 
   @override
-  String toString() => '$name@$position $history';
+  String toString() => '$name@$position $history '
+      '${gameState.elementState.entries.where((e) => e.value.name != 'inert').map((e) => '${e.key.name}:${e.value.name}').toList()}';
 }
 
 late Device host;
@@ -142,10 +143,14 @@ Future<void> until(bool Function() condition, String what) async {
 Future<void> everyoneInStep() async {
   await until(
       () => players.every((p) =>
-          p.position == host.position && listEquals(p.history, host.history)),
+          p.position == host.position &&
+          listEquals(p.history, host.history) &&
+          p.gameState.elementState == host.gameState.elementState),
       'everyone to be in step');
   for (final p in players) {
     expect(p.position, host.position, reason: '${p.name} position');
+    expect(p.gameState.elementState, host.gameState.elementState,
+        reason: '${p.name} board (elements)');
     expect(p.history, host.history, reason: '${p.name} history');
     expect(p.menu.undoDescription, host.menu.undoDescription,
         reason: '${p.name} undo label');
@@ -270,6 +275,64 @@ void main() {
     }
     await everyoneTold(UndoNoticeKind.undo, names);
     await everyoneInStep();
+  });
+
+  test('host acts after undoing players\' actions: names stay in order',
+      () async {
+    // Players make most of the moves, so the host's own command list is
+    // much shorter than the shared history.
+    anna.act(Elements.air);
+    await everyoneInStep();
+    ben.act(Elements.earth);
+    await everyoneInStep();
+    anna.act(Elements.light);
+    await everyoneInStep();
+    host.undo();
+    await everyoneInStep();
+    host.undo();
+    await everyoneInStep();
+
+    host.act(Elements.ice);
+    await everyoneInStep();
+    expect(host.history, hasLength(host.position + 1),
+        reason: 'the undone actions must be gone from the host too');
+    expect(host.menu.redoEnabled, isFalse);
+
+    clearNotices();
+    final last = host.history[host.position];
+    host.undo();
+    await everyoneTold(UndoNoticeKind.undo, [last]);
+    await everyoneInStep();
+  });
+
+  test('redo with nothing left to redo shows no banner anywhere', () async {
+    host.redo(); // back to the end of the history
+    await everyoneInStep();
+    clearNotices();
+    expect(host.menu.redoEnabled, isFalse);
+
+    // Two players press redo at once, or an older client (always-enabled
+    // redo) presses it at the end of the history.
+    anna.redo();
+    ben.redo();
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+
+    for (final d in everyone) {
+      expect(d.notices, isEmpty, reason: '${d.name} saw a false banner');
+    }
+    await everyoneInStep();
+  });
+
+  test('an undo racing another player\'s action: everyone ends in step',
+      () async {
+    for (var round = 0; round < 5; round++) {
+      anna.act(Elements.values[round % Elements.values.length]);
+      await everyoneInStep();
+      // Sent at the same moment; either may reach the host first.
+      anna.undo();
+      ben.act(Elements.values[(round + 3) % Elements.values.length]);
+      await everyoneInStep();
+    }
   });
 
   test('the game carries on normally afterwards', () async {
