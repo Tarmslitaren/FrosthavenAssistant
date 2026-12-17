@@ -34,8 +34,10 @@ class Connection {
               'Connection attempt timed out', _connectTimeout);
         },
       );
-      add(socket);
-
+      // Not added here: the caller adds it once it knows the attempt is
+      // still wanted. add() replaces any socket to the same host, so an
+      // overtaken attempt landing late would otherwise destroy the newer,
+      // live connection.
       return socket;
     } finally {
       _pendingConnectionTask = null;

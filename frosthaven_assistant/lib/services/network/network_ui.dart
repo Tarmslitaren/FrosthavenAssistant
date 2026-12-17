@@ -82,6 +82,9 @@ class _ReconnectBanner extends StatefulWidget {
 
 class _ReconnectBannerState extends State<_ReconnectBanner> {
   ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? _banner;
+  // False while the banner waits behind another toast. A queued snackbar
+  // can't be closed, so it closes itself on appearing if no longer needed.
+  bool _bannerShowing = false;
 
   @override
   void initState() {
@@ -102,9 +105,8 @@ class _ReconnectBannerState extends State<_ReconnectBanner> {
     if (!mounted) return;
     if (widget.client.isReconnecting) {
       _show();
-    } else {
+    } else if (_bannerShowing) {
       _banner?.close();
-      _banner = null;
     }
   }
 
@@ -112,8 +114,15 @@ class _ReconnectBannerState extends State<_ReconnectBanner> {
     if (_banner != null) return;
     final messenger = ScaffoldMessenger.of(context);
     final l10n = AppLocalizations.of(context)!;
-    messenger.clearSnackBars();
-    final banner = messenger.showSnackBar(SnackBar(
+    // Queued, not shown over a toast already up: clearing it would dismiss
+    // e.g. a scenario rule note for good. The banner follows once it closes.
+    late final ScaffoldFeatureController<SnackBar, SnackBarClosedReason>
+        banner;
+    banner = messenger.showSnackBar(SnackBar(
+      onVisible: () {
+        _bannerShowing = true;
+        if (!widget.client.isReconnecting) banner.close(); // done meanwhile
+      },
       duration: const Duration(days: 1),
       // Only the close button stops reconnecting, not a stray swipe.
       dismissDirection: DismissDirection.none,
@@ -142,6 +151,7 @@ class _ReconnectBannerState extends State<_ReconnectBanner> {
     banner.closed.then((_) {
       if (!identical(_banner, banner)) return;
       _banner = null;
+      _bannerShowing = false;
       // Other code clears every snackbar (the toast notifier on a rebuild,
       // e.g. on resume, or an error toast). If retries are still running,
       // put the banner, and its close button, straight back.

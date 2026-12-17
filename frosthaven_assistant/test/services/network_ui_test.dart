@@ -114,7 +114,7 @@ void main() {
         reason: 'the way to stop retrying must not disappear');
   });
 
-  testWidgets('a toast shown over the banner gives way to it again',
+  testWidgets('a toast shown over the banner is followed by it again',
       (tester) async {
     await pump(tester);
     client.reconnecting.value = true;
@@ -125,9 +125,41 @@ void main() {
     final messenger = tester.state<ScaffoldMessengerState>(
         find.byType(ScaffoldMessenger));
     messenger.clearSnackBars();
-    messenger.showSnackBar(const SnackBar(content: Text('Client error')));
+    messenger.showSnackBar(const SnackBar(
+        content: Text('Client error'), duration: Duration(seconds: 2)));
+    await frames(tester);
+    expect(find.text('Client error'), findsOneWidget,
+        reason: 'the error is shown, not wiped by the banner');
+
+    await frames(tester); // the error's time is up
+    await frames(tester);
+    expect(find.text('Lost connection to server. Reconnecting…'), findsOneWidget);
+  });
+
+  testWidgets('the banner does not dismiss a game toast that is up',
+      (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: const [Locale('en')],
+      home: Scaffold(
+        body: Stack(children: [
+          ToastNotifier(gameState: gameState),
+          NetworkUI(client: client, network: network, settings: settings),
+        ]),
+      ),
+    ));
+    // As a scenario's special rules or a round note would show it.
+    (gameState.toastMessage as ValueNotifier<String>).value = 'RULE NOTE';
+    await frames(tester);
+    expect(find.text('RULE NOTE'), findsOneWidget);
+
+    client.reconnecting.value = true;
+    await frames(tester);
+    client.reconnecting.value = false;
     await frames(tester);
 
-    expect(find.text('Lost connection to server. Reconnecting…'), findsOneWidget);
+    expect(gameState.toastMessage.value, 'RULE NOTE',
+        reason: 'the scenario note must not be dismissed for good');
+    expect(find.text('RULE NOTE'), findsOneWidget);
   });
 }

@@ -188,9 +188,17 @@ void main() {
     client.disconnect(null);
   });
 
+  /// The client can see itself connected before the host's accept has run;
+  /// quitting the host in between would close the connection uncounted.
+  Future<void> accepted(FakeHost host, int count) => waitFor(
+      () => host.connectionsAccepted >= count, const Duration(seconds: 5),
+      what: 'host to accept connection $count');
+
   Future<void> connectToHost() async {
+    final int before = hostA.connectionsAccepted;
     await client.connect('127.0.0.1');
     expect(state, ClientState.connected);
+    await accepted(hostA, before + 1);
   }
 
   test('host app quits and restarts: client finds it again by itself',
@@ -212,6 +220,7 @@ void main() {
         const Duration(seconds: 20),
         what: 'automatic reconnect');
     expect(client.isReconnecting, isFalse);
+    await accepted(hostA, 2);
     expect(hostA.connectionsAccepted, 2);
   }, timeout: const Timeout(Duration(minutes: 1)));
 
@@ -288,6 +297,7 @@ void main() {
       await client.connect('::1');
       expect(state, ClientState.connected);
       expect(client.isReconnecting, isFalse);
+      await accepted(hostB, 1);
 
       // Old host comes back: the client must stay with the new one.
       await hostA.start();

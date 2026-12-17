@@ -102,7 +102,8 @@ void main() {
       pending[0].complete(s);
       async.flushMicrotasks();
       expect(settings.client.value, ClientState.disconnected);
-      verify(connection.remove(s)).called(1);
+      verify(s.destroy()).called(1);
+      verifyNever(connection.add(s));
       verifyNever(communication.listen(any, any, any));
     });
   });
@@ -118,7 +119,8 @@ void main() {
       async.flushMicrotasks();
       expect(settings.client.value, ClientState.disconnected);
       expect(client.isReconnecting, isFalse);
-      verify(connection.remove(s)).called(1);
+      verify(s.destroy()).called(1);
+      verifyNever(connection.add(s));
       verifyNever(communication.listen(any, any, any));
     });
   });

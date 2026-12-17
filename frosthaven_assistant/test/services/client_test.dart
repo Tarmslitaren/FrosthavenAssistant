@@ -271,6 +271,31 @@ void main() {
       });
     });
 
+    test('a host that accepts and drops straight away is retried with '
+        'backoff, and given up on', () {
+      fakeAsync((async) {
+        client.connect(_address);
+        async.flushMicrotasks();
+        // Every connection the host accepts closes again at once.
+        var accepted = 0;
+        when(connection.connect(any, any)).thenAnswer((_) async {
+          accepted++;
+          Timer(const Duration(milliseconds: 10),
+              () => currentOnDone()?.call());
+          return socket;
+        });
+        currentOnDone()?.call();
+
+        async.elapse(const Duration(seconds: 30));
+        // Without backoff this was one attempt every 2 s (15 here).
+        expect(accepted, lessThanOrEqualTo(6));
+
+        async.elapse(const Duration(minutes: 10));
+        client.reconnecting.value.shouldBeFalse();
+        message.value.shouldBe('Could not reconnect to server.');
+      });
+    });
+
     test('gives up after five minutes with a retry-able error', () {
       fakeAsync((async) {
         client.connect(_address);

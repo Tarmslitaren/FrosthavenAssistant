@@ -42,6 +42,9 @@ class Client {
   static const Duration _maxReconnectDelay = Duration(seconds: 15);
   static const Duration _reconnectWindow = Duration(minutes: 5);
   Timer? _reconnectTimer;
+  // Runs for a while after an automatic reconnect; see _attemptReconnect.
+  Timer? _stableTimer;
+  static const Duration _stableAfter = Duration(seconds: 30);
 
   /// True while the client is trying to get back to its host on its own. The
   /// UI shows a banner for as long as this is set, with a button that calls
@@ -120,7 +123,18 @@ class Client {
     _settings.client.value = ClientState.connecting;
     return _connect(address, retrying: true).whenComplete(() {
       if (_settings.client.value == ClientState.connected) {
-        _stopAutoReconnect();
+        _reconnectTimer?.cancel();
+        _reconnectTimer = null;
+        reconnecting.value = false; // hides the banner
+        // Keep the backoff and the give-up window until the connection has
+        // held for a while: a host that accepts and drops straight away
+        // would otherwise be retried every 2 seconds forever.
+        _stableTimer?.cancel();
+        _stableTimer = Timer(_stableAfter, () {
+          _stableTimer = null;
+          _reconnectWaited = Duration.zero;
+          _nextReconnectDelay = _firstReconnectDelay;
+        });
       }
     });
   }
@@ -151,7 +165,7 @@ class Client {
       }
       if (_settings.server.value) {
         // This device started hosting while the attempt was in flight.
-        _connection.remove(socket);
+        socket.destroy();
         _stopAutoReconnect();
         _settings.client.value = ClientState.disconnected;
         return;
@@ -159,9 +173,10 @@ class Client {
       if (_connectCancelled) {
         // Cancelled (or the banner's X) before the socket existed to abort,
         // e.g. during the address lookup.
-        _connection.remove(socket);
+        socket.destroy();
         throw const SocketException('connection cancelled');
       }
+      _connection.add(socket);
       runZonedGuarded(
         () {
           _settings.client.value = ClientState.connected;
@@ -275,7 +290,15 @@ class Client {
       _setNetworkMessage(_l10n.lostConnectionToServer, isError: true);
       return;
     }
-    _stopAutoReconnect();
+    if (_stableTimer != null) {
+      // Dropped again soon after reconnecting: carry on with the same
+      // backoff and give-up window rather than starting afresh.
+      _stableTimer?.cancel();
+      _stableTimer = null;
+      _reconnectTimer?.cancel();
+    } else {
+      _stopAutoReconnect();
+    }
     reconnecting.value = true; // shows the banner
     _scheduleReconnect(address);
   }
@@ -312,6 +335,8 @@ class Client {
   void _stopAutoReconnect() {
     _reconnectTimer?.cancel();
     _reconnectTimer = null;
+    _stableTimer?.cancel();
+    _stableTimer = null;
     _reconnectWaited = Duration.zero;
     _nextReconnectDelay = _firstReconnectDelay;
     reconnecting.value = false; // hides the banner
