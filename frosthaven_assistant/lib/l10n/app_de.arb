@@ -233,6 +233,8 @@
     }
   },
   "lostConnectionToServer": "Verbindung zum Server verloren",
+  "reconnectingToServer": "Verbindung zum Server verloren. Verbinde erneut…",
+  "reconnectFailed": "Erneute Verbindung zum Server fehlgeschlagen.",
   "stateMismatch": "Dein Spielstand war nicht aktuell, bitte erneut versuchen.",
   "serverUnresponsive": "Server antwortet nicht. Client getrennt.",
   "clientDisconnected": "Client getrennt",

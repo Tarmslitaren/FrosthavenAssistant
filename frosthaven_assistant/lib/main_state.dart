@@ -10,6 +10,7 @@ import 'package:frosthaven_assistant/Resource/enums.dart';
 import 'package:frosthaven_assistant/Resource/settings.dart';
 import 'package:frosthaven_assistant/Resource/ui_utils.dart';
 import 'package:frosthaven_assistant/services/android_foreground_service.dart';
+import 'package:frosthaven_assistant/services/macos_hosting_activity.dart';
 import 'package:frosthaven_assistant/services/network/client.dart';
 import 'package:frosthaven_assistant/services/network/network.dart';
 import 'package:frosthaven_assistant/services/service_locator.dart';
@@ -33,11 +34,18 @@ class MainState extends State<MyHomePage>
   late final Settings _settings;
   late final Client _client;
 
+  // Set when the app really went to the background (paused), as opposed to
+  // just inactive (e.g. Control Center on iPad), which suspends nothing.
+  bool _wasPaused = false;
+
   @override
   void dispose() {
     _settings.powerMode.removeListener(_applyWakelock);
-    if (Platform.isAndroid) {
+    if (Platform.isAndroid || Platform.isMacOS) {
       _settings.server.removeListener(_onServerChanged);
+    }
+    if (Platform.isMacOS) {
+      MacOsHostingActivity.stop().ignore();
     }
     if (!kIsWeb &&
         (Platform.isLinux || Platform.isWindows || Platform.isMacOS)) {
@@ -62,6 +70,13 @@ class MainState extends State<MyHomePage>
     isDimmed.value = false;
   }
 
+  // defaultTargetPlatform rather than Platform: tests run on a desktop host
+  // but target mobile behaviour.
+  bool get _isDesktop =>
+      defaultTargetPlatform == TargetPlatform.macOS ||
+      defaultTargetPlatform == TargetPlatform.windows ||
+      defaultTargetPlatform == TargetPlatform.linux;
+
   void _applyWakelock() {
     if (kIsWeb || !(Platform.isAndroid || Platform.isIOS)) {
       return;
@@ -78,8 +93,10 @@ class MainState extends State<MyHomePage>
   void _onServerChanged() {
     if (_settings.server.value) {
       AndroidForegroundService.start();
+      MacOsHostingActivity.start().ignore();
     } else {
       AndroidForegroundService.stop();
+      MacOsHostingActivity.stop().ignore();
     }
   }
 
@@ -90,26 +107,43 @@ class MainState extends State<MyHomePage>
         //this happens all the time on pc, disable this for pc.
         _network.appInBackground = false;
         log("app in resumed");
+        if (_wasPaused) {
+          _wasPaused = false;
+          // iOS suspends a backgrounded app and may reclaim its listening
+          // socket. Android hosting keeps a foreground service; desktop
+          // apps are never suspended.
+          if (defaultTargetPlatform == TargetPlatform.iOS &&
+              _settings.server.value) {
+            log("host returned from background; reopening server listener");
+            _network.server.reopenListener().ignore();
+          }
+        }
         _applyWakelock();
         rebuildAllChildren(
             context); //might be a bit performance heavy, but ensures app state visually up to date with server.
-        if (_network.clientDisconnectedWhileInBackground ||
-            (_settings.connectClientOnStartup
-            //todo: reevaluate if this is a good idea: might be good to do an actual check, since this boo might be wrong
-            // && _settings.client.value == ClientState.disconnected
-            )) {
-          log("client was in background so try reconnect");
+        if (_network.clientDisconnectedWhileInBackground) {
+          log("client was disconnected in background so try reconnect");
           _network.clientDisconnectedWhileInBackground = false;
-          _client.connect(_settings.lastKnownConnection);
+          _client.reconnect(_settings.lastKnownConnection);
+        } else if (_settings.connectClientOnStartup) {
+          // Don't blindly reconnect: a healthy connection would be torn down.
+          _client.verifyConnectionAfterResume(_settings.lastKnownConnection);
         }
         break;
       case AppLifecycleState.inactive: //goes background but still alive.
         //save client state. if somehow disconnected while in background (wifi strangled etc.), reconnect on resume
         log("app in inactive");
-        _network.appInBackground = true;
+        // On desktop, inactive just means another window has focus: the
+        // process and its sockets keep running normally, so keep pinging.
+        // Treating it as background would pause the host's keepalive and the
+        // client watchdog every time the user switches windows.
+        if (!_isDesktop) {
+          _network.appInBackground = true;
+        }
         break;
       case AppLifecycleState.paused:
         log("app in paused");
+        _wasPaused = true;
         // Belt and braces: the brightness plugin resets on resign-active, but a
         // jetsam kill can skip that and UIScreen.brightness is the real system
         // slider — a leaked dim value would outlive the app.
@@ -155,7 +189,7 @@ class MainState extends State<MyHomePage>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
 
-    if (Platform.isAndroid) {
+    if (Platform.isAndroid || Platform.isMacOS) {
       _settings.server.addListener(_onServerChanged);
     }
 

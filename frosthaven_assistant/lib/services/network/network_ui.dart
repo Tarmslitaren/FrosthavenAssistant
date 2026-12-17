@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:frosthaven_assistant/Resource/settings.dart';
 import 'package:frosthaven_assistant/services/network/client.dart';
 
+import '../../Resource/app_constants.dart';
 import '../../Resource/ui_utils.dart';
+import '../../l10n/app_localizations.dart';
 import '../service_locator.dart';
 import 'network.dart';
 
@@ -22,6 +24,13 @@ class NetworkUI extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return _ReconnectBanner(
+      client: _client,
+      child: _buildMessageToasts(),
+    );
+  }
+
+  Widget _buildMessageToasts() {
     //dummy ui to get context to make toasts.
     return ValueListenableBuilder<String>(
         valueListenable: _network.networkMessage,
@@ -56,4 +65,85 @@ class NetworkUI extends StatelessWidget {
           );
         });
   }
+}
+
+/// Shows a banner for as long as the client is reconnecting on its own after
+/// losing its host. The close button stops the retries; the banner also goes
+/// away by itself when the reconnect succeeds or finally gives up.
+class _ReconnectBanner extends StatefulWidget {
+  const _ReconnectBanner({required this.client, required this.child});
+
+  final Client client;
+  final Widget child;
+
+  @override
+  State<_ReconnectBanner> createState() => _ReconnectBannerState();
+}
+
+class _ReconnectBannerState extends State<_ReconnectBanner> {
+  ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? _banner;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.client.reconnecting.addListener(_update);
+    if (widget.client.isReconnecting) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _update());
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.client.reconnecting.removeListener(_update);
+    super.dispose();
+  }
+
+  void _update() {
+    if (!mounted) return;
+    if (widget.client.isReconnecting) {
+      _show();
+    } else {
+      _banner?.close();
+      _banner = null;
+    }
+  }
+
+  void _show() {
+    if (_banner != null) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context)!;
+    messenger.clearSnackBars();
+    final banner = messenger.showSnackBar(SnackBar(
+      duration: const Duration(days: 1),
+      // Only the close button stops reconnecting, not a stray swipe.
+      dismissDirection: DismissDirection.none,
+      backgroundColor: Colors.orange.shade800,
+      content: Row(
+        children: [
+          const SizedBox(
+            width: 20,
+            height: 20,
+            child: CircularProgressIndicator(
+                strokeWidth: 2, color: Colors.white),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+              child: Text(l10n.reconnectingToServer, style: toastTextStyle)),
+          IconButton(
+            icon: const Icon(Icons.close, color: Colors.white),
+            tooltip: l10n.cancelConnect,
+            iconSize: kFontSizeToast,
+            onPressed: widget.client.stopReconnecting,
+          ),
+        ],
+      ),
+    ));
+    _banner = banner;
+    banner.closed.then((_) {
+      if (identical(_banner, banner)) _banner = null;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }

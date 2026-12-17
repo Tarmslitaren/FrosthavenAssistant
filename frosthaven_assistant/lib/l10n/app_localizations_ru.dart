@@ -513,6 +513,13 @@ class AppLocalizationsRu extends AppLocalizations {
   String get lostConnectionToServer => 'Соединение с сервером потеряно';
 
   @override
+  String get reconnectingToServer =>
+      'Соединение с сервером потеряно. Переподключение…';
+
+  @override
+  String get reconnectFailed => 'Не удалось переподключиться к серверу.';
+
+  @override
   String get stateMismatch =>
       'Ваше состояние было не актуальным, попробуйте снова.';
 

@@ -1,6 +1,7 @@
 // ignore_for_file: missing-test-assertion
 
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:fake_async/fake_async.dart';
@@ -85,6 +86,10 @@ void main() {
     when(settings.locale).thenReturn(ValueNotifier<String>('en'));
     when(settings.client)
         .thenReturn(ValueNotifier<ClientState>(ClientState.disconnected));
+    // No saved host: a drop doesn't start automatic reconnecting, so only the
+    // two explicit connects below run.
+    when(settings.lastKnownConnection).thenReturn('');
+    when(settings.server).thenReturn(ValueNotifier<bool>(false));
     when(network.networkMessage).thenReturn(ValueNotifier<String>(''));
     when(network.networkMessageIsError).thenReturn(ValueNotifier<bool>(false));
     when(network.appInBackground).thenReturn(false);
@@ -120,6 +125,198 @@ void main() {
       // flag out from under chain B — so chain B read a pong it had no reason
       // to expect yet and force-disconnected a perfectly healthy connection.
       settings.client.value.shouldBe(ClientState.connected);
+    });
+  });
+
+  group('resume and reconnect robustness', () {
+    late MockConnection connection;
+    late MockCommunication communication;
+    late MockSettings settings;
+    late Client client;
+    late MockSocket socket;
+    late ValueNotifier<String> message;
+
+    setUp(() {
+      connection = MockConnection();
+      communication = MockCommunication();
+      final network = MockNetwork();
+      settings = MockSettings();
+      socket = MockSocket();
+      message = ValueNotifier<String>('');
+
+      when(settings.lastKnownPort).thenReturn('4567');
+      when(settings.lastKnownConnection).thenReturn(_address);
+      when(settings.server).thenReturn(ValueNotifier<bool>(false));
+      when(settings.locale).thenReturn(ValueNotifier<String>('en'));
+      when(settings.client)
+          .thenReturn(ValueNotifier<ClientState>(ClientState.disconnected));
+      when(settings.connectClientOnStartup).thenReturn(true);
+      when(network.networkMessage).thenReturn(message);
+      when(network.networkMessageIsError)
+          .thenReturn(ValueNotifier<bool>(false));
+      when(network.appInBackground).thenReturn(false);
+      when(socket.remoteAddress).thenReturn(InternetAddress('127.0.0.1'));
+      when(socket.remotePort).thenReturn(4567);
+      when(connection.connect(any, any)).thenAnswer((_) async => socket);
+      when(connection.established()).thenReturn(true);
+
+      client = Client(
+        gameState: _gameState,
+        communication: communication,
+        connection: connection,
+        network: network,
+        settings: settings,
+      );
+    });
+
+    // Regression: on reconnect, Connection.add destroys the old socket (same
+    // server address and port), and destroying a socket fires its onDone.
+    // That stale onDone ran removeAll() and took the new connection down —
+    // seen on iPad when pulling down Control Center.
+    test('closing a replaced socket does not drop the new connection', () {
+      fakeAsync((async) {
+        client.connect(_address);
+        async.flushMicrotasks();
+        final oldOnDone = verify(communication.listen(any, any, captureAny))
+            .captured
+            .last as void Function()?;
+
+        client.connect(_address);
+        async.flushMicrotasks();
+        oldOnDone?.call();
+
+        settings.client.value.shouldBe(ClientState.connected);
+        verifyNever(connection.removeAll());
+      });
+    });
+
+    test('resume with a responsive server keeps the connection', () {
+      fakeAsync((async) {
+        client.connect(_address);
+        async.flushMicrotasks();
+        final onData = verify(communication.listen(captureAny, any, any))
+            .captured
+            .last as void Function(Uint8List);
+
+        client.verifyConnectionAfterResume(_address);
+        onData(Uint8List.fromList(utf8.encode('S3nD:pong[EOM]')));
+        async.elapse(const Duration(seconds: 6));
+
+        verify(connection.connect(any, any)).called(1);
+        settings.client.value.shouldBe(ClientState.connected);
+      });
+    });
+
+    test('resume with a silent server reconnects', () {
+      fakeAsync((async) {
+        client.connect(_address);
+        async.flushMicrotasks();
+
+        client.verifyConnectionAfterResume(_address);
+        async.elapse(const Duration(seconds: 6));
+
+        verify(connection.connect(any, any)).called(2);
+      });
+    });
+
+    void Function()? currentOnDone() =>
+        verify(communication.listen(any, any, captureAny)).captured.last
+            as void Function()?;
+
+    void hostGoesAway() => when(connection.connect(any, any))
+        .thenAnswer((_) async => throw const SocketException('refused'));
+
+    void hostComesBack() =>
+        when(connection.connect(any, any)).thenAnswer((_) async => socket);
+
+    test('unexpected drop shows the banner and retries until the host is back',
+        () {
+      fakeAsync((async) {
+        client.connect(_address);
+        async.flushMicrotasks();
+        hostGoesAway();
+        currentOnDone()?.call();
+
+        client.reconnecting.value.shouldBeTrue();
+        async.elapse(const Duration(seconds: 20));
+        settings.client.value.shouldBe(ClientState.disconnected);
+        client.reconnecting.value.shouldBeTrue();
+
+        hostComesBack();
+        async.elapse(const Duration(seconds: 20));
+        settings.client.value.shouldBe(ClientState.connected);
+        client.reconnecting.value.shouldBeFalse();
+      });
+    });
+
+    test('gives up after five minutes with a retry-able error', () {
+      fakeAsync((async) {
+        client.connect(_address);
+        async.flushMicrotasks();
+        hostGoesAway();
+        currentOnDone()?.call();
+
+        async.elapse(const Duration(minutes: 4));
+        client.reconnecting.value.shouldBeTrue();
+        async.elapse(const Duration(minutes: 2));
+        client.reconnecting.value.shouldBeFalse();
+        message.value.shouldBe('Could not reconnect to server.');
+
+        clearInteractions(connection);
+        async.elapse(const Duration(minutes: 5));
+        verifyNever(connection.connect(any, any));
+      });
+    });
+
+    test('closing the banner stops the retries', () {
+      fakeAsync((async) {
+        client.connect(_address);
+        async.flushMicrotasks();
+        hostGoesAway();
+        currentOnDone()?.call();
+        async.elapse(const Duration(seconds: 3));
+
+        client.stopReconnecting();
+        client.reconnecting.value.shouldBeFalse();
+        clearInteractions(connection);
+        hostComesBack();
+        async.elapse(const Duration(minutes: 1));
+        verifyNever(connection.connect(any, any));
+      });
+    });
+
+    test('a manual connect while retrying takes over and stops the retries',
+        () {
+      fakeAsync((async) {
+        client.connect(_address);
+        async.flushMicrotasks();
+        hostGoesAway();
+        currentOnDone()?.call();
+        async.elapse(const Duration(seconds: 3));
+
+        hostComesBack();
+        // The settings screen saves the typed address, then connects.
+        when(settings.lastKnownConnection).thenReturn('10.0.0.2');
+        client.connect('10.0.0.2'); // a different host
+        async.flushMicrotasks();
+        client.reconnecting.value.shouldBeFalse();
+        settings.client.value.shouldBe(ClientState.connected);
+
+        // Well past the next scheduled retry (2s, then 3s), but short of the
+        // ping watchdog, since this mock host never answers pings.
+        clearInteractions(connection);
+        async.elapse(const Duration(seconds: 10));
+        verifyNever(connection.connect(any, any));
+      });
+    });
+
+    test('resume when disconnected connects right away', () {
+      fakeAsync((async) {
+        client.verifyConnectionAfterResume(_address);
+        async.flushMicrotasks();
+
+        verify(connection.connect(any, any)).called(1);
+      });
     });
   });
 }

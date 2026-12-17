@@ -510,6 +510,13 @@ class AppLocalizationsPl extends AppLocalizations {
   String get lostConnectionToServer => 'Utracono połączenie z serwerem';
 
   @override
+  String get reconnectingToServer =>
+      'Utracono połączenie z serwerem. Ponowne łączenie…';
+
+  @override
+  String get reconnectFailed => 'Nie udało się ponownie połączyć z serwerem.';
+
+  @override
   String get stateMismatch => 'Twój stan był nieaktualny, spróbuj ponownie.';
 
   @override

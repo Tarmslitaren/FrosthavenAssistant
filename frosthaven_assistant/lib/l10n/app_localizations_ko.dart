@@ -503,6 +503,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get lostConnectionToServer => '서버 연결이 끊겼습니다';
 
   @override
+  String get reconnectingToServer => '서버 연결이 끊겼습니다. 다시 연결하는 중…';
+
+  @override
+  String get reconnectFailed => '서버에 다시 연결할 수 없습니다.';
+
+  @override
   String get stateMismatch => '상태가 최신이 아닙니다. 다시 시도하세요.';
 
   @override

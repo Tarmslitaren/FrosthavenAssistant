@@ -95,11 +95,17 @@ abstract class GameServer {
   }
 
 
+  // Where the listener was bound, so [reopenListener] can bind it again.
+  String? _listenIp;
+  int? _listenPort;
+
   Future<void> startServerInternal(String ip, int port) async {
     try {
       serverSocket = await ServerSocket.bind(ip, port);
       serverEnabled = true;
       final ServerSocket server = serverSocket!;
+      _listenIp = ip;
+      _listenPort = server.port;
       String connectTo = await getConnectToIP();
       String info =
           'Server Online: IP: $connectTo, Port: ${server.port.toString()}';
@@ -115,6 +121,46 @@ abstract class GameServer {
       });
       sendPing();
       await subscriptions.asFuture();
+    } catch (error) {
+      log('Server error: $error');
+      setNetworkMessage('Server error: ${error.toString()}');
+    }
+  }
+
+  /// Replaces the listening socket with a fresh one on the same address and
+  /// port, keeping the game state, undo history and every connected client.
+  ///
+  /// For when the app returns from being suspended: iOS may reclaim a
+  /// suspended app's listening socket, leaving a server that still looks
+  /// online but accepts no one. Clients that lost their connection meanwhile
+  /// reconnect on their own once the port is open again.
+  Future<void> reopenListener() async {
+    final String? ip = _listenIp;
+    final int? port = _listenPort;
+    if (!serverEnabled || serverSocket == null || ip == null || port == null) {
+      return;
+    }
+    final ServerSocket old = serverSocket!;
+    serverSocket = null;
+    try {
+      await old.close();
+    } catch (error) {
+      log('Closing old listener failed (expected if reclaimed): $error');
+    }
+    try {
+      final ServerSocket server = await ServerSocket.bind(ip, port);
+      if (!serverEnabled) {
+        // Stopped while we were rebinding.
+        await server.close();
+        return;
+      }
+      serverSocket = server;
+      server.listen(handleConnection, onError: (Object e) {
+        log('Server error: $e');
+        setNetworkMessage('Server error: ${e.toString()}');
+      });
+      log('Server listener reopened on port $port');
+      sendPing(); // the keepalive chain ends while serverSocket is null
     } catch (error) {
       log('Server error: $error');
       setNetworkMessage('Server error: ${error.toString()}');
