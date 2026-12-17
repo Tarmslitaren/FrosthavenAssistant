@@ -310,6 +310,66 @@ void main() {
       });
     });
 
+    test('resume while a connect is already under way does nothing', () {
+      fakeAsync((async) {
+        settings.client.value = ClientState.connecting;
+        client.verifyConnectionAfterResume(_address);
+        async.flushMicrotasks();
+        verifyNever(connection.connect(any, any));
+      });
+    });
+
+    test('resume while already reconnecting does not start another attempt',
+        () {
+      fakeAsync((async) {
+        client.connect(_address);
+        async.flushMicrotasks();
+        hostGoesAway();
+        currentOnDone()?.call();
+        clearInteractions(connection);
+
+        client.verifyConnectionAfterResume(_address);
+        async.flushMicrotasks();
+        verifyNever(connection.connect(any, any));
+        client.stopReconnecting();
+      });
+    });
+
+    test('closing the banner during an attempt cancels that attempt', () {
+      fakeAsync((async) {
+        client.connect(_address);
+        async.flushMicrotasks();
+        // The next attempt hangs until cancelled.
+        final hanging = Completer<Socket>();
+        when(connection.connect(any, any)).thenAnswer((_) => hanging.future);
+        when(connection.cancelConnect()).thenAnswer((_) {
+          hanging.completeError(const SocketException('cancelled'));
+        });
+        currentOnDone()?.call();
+        async.elapse(const Duration(seconds: 2)); // first attempt starts
+        settings.client.value.shouldBe(ClientState.connecting);
+
+        client.stopReconnecting();
+        async.flushMicrotasks();
+
+        verify(connection.cancelConnect()).called(1);
+        settings.client.value.shouldBe(ClientState.disconnected);
+        client.reconnecting.value.shouldBeFalse();
+      });
+    });
+
+    test('a drop with no saved host reports the loss instead of retrying', () {
+      fakeAsync((async) {
+        client.connect(_address);
+        async.flushMicrotasks();
+        when(settings.lastKnownConnection).thenReturn('');
+        currentOnDone()?.call();
+
+        client.reconnecting.value.shouldBeFalse();
+        message.value.shouldBe('Lost connection to server');
+      });
+    });
+
     test('resume when disconnected connects right away', () {
       fakeAsync((async) {
         client.verifyConnectionAfterResume(_address);

@@ -16,13 +16,18 @@ class MacOsHostingActivity {
     'com.tarmslitaren.frosthaven_assistant/hosting_activity',
   );
 
+  /// Whether this platform holds the activity. Replaceable in tests, which
+  /// run on hosts (including Linux CI) that are not macOS.
+  @visibleForTesting
+  static bool Function() isSupported = () => !kIsWeb && Platform.isMacOS;
+
   static Future<void> start() async {
-    if (kIsWeb || !Platform.isMacOS) return;
+    if (!isSupported()) return;
     await _channel.invokeMethod<void>('start');
   }
 
   static Future<void> stop() async {
-    if (kIsWeb || !Platform.isMacOS) return;
+    if (!isSupported()) return;
     await _channel.invokeMethod<void>('stop');
   }
 }

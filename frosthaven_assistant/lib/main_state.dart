@@ -41,12 +41,10 @@ class MainState extends State<MyHomePage>
   @override
   void dispose() {
     _settings.powerMode.removeListener(_applyWakelock);
-    if (Platform.isAndroid || Platform.isMacOS) {
+    if (_hostKeepAliveSupported) {
       _settings.server.removeListener(_onServerChanged);
     }
-    if (Platform.isMacOS) {
-      MacOsHostingActivity.stop().ignore();
-    }
+    MacOsHostingActivity.stop().ignore(); // no-op off macOS
     if (!kIsWeb &&
         (Platform.isLinux || Platform.isWindows || Platform.isMacOS)) {
       windowManager.removeListener(this);
@@ -76,6 +74,13 @@ class MainState extends State<MyHomePage>
       defaultTargetPlatform == TargetPlatform.macOS ||
       defaultTargetPlatform == TargetPlatform.windows ||
       defaultTargetPlatform == TargetPlatform.linux;
+
+  // Platforms that keep a host alive while serving: Android's foreground
+  // service, macOS's App Nap opt-out.
+  bool get _hostKeepAliveSupported =>
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.macOS);
 
   void _applyWakelock() {
     if (kIsWeb || !(Platform.isAndroid || Platform.isIOS)) {
@@ -189,7 +194,7 @@ class MainState extends State<MyHomePage>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
 
-    if (Platform.isAndroid || Platform.isMacOS) {
+    if (_hostKeepAliveSupported) {
       _settings.server.addListener(_onServerChanged);
     }
 

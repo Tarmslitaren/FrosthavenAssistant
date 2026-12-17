@@ -48,7 +48,7 @@ class FakeHost {
   Future<void> start() async {
     _asleep = false;
     _server = await ServerSocket.bind(address, port,
-        shared: true, v6Only: address.type == InternetAddressType.IPv6);
+        v6Only: address.type == InternetAddressType.IPv6);
     _server!.listen((client) {
       connectionsAccepted++;
       _clients.add(client);
@@ -109,9 +109,23 @@ Future<void> waitFor(bool Function() condition, Duration timeout,
   }
 }
 
-int freePort() {
-  // Pick a port unlikely to collide between runs.
-  return 40000 + (DateTime.now().microsecondsSinceEpoch % 20000);
+/// A port that is free on both IPv4 and IPv6 loopback, picked by the OS so it
+/// can't collide with ports already in use (the switch-host scenario runs a
+/// second host on ::1 with the same port).
+Future<int> freePort() async {
+  while (true) {
+    final v4 = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+    final port = v4.port;
+    try {
+      final v6 = await ServerSocket.bind(InternetAddress.loopbackIPv6, port,
+          v6Only: true);
+      await v6.close();
+      await v4.close();
+      return port;
+    } on SocketException {
+      await v4.close();
+    }
+  }
 }
 
 void main() {
@@ -125,7 +139,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     messages.clear();
     appInBackground = false;
-    port = freePort();
+    port = await freePort();
 
     settings = Settings();
     settings.lastKnownPort = '$port';
@@ -155,8 +169,13 @@ void main() {
   });
 
   tearDown(() async {
-    client.disconnect(null);
+    // Hosts first, then let the client register the drop, then stop it: the
+    // other way round, the drop would start fresh retries that outlive this
+    // test and could connect to a later test's host.
     await hostA.quit();
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    client.stopReconnecting();
+    client.disconnect(null);
   });
 
   Future<void> connectToHost() async {
