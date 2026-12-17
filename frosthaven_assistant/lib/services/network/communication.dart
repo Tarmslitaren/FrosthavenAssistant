@@ -25,12 +25,25 @@ class StateEnvelope {
   /// the action log. Older senders omit it and older receivers ignore it.
   final List<String>? history;
 
+  /// Host to client: the host's revision of the game after this message. It
+  /// goes up on every change (action, undo, redo), so unlike [index] it tells
+  /// an undo followed by a new action apart from the state before them.
+  /// Optional; older hosts don't send it.
+  final int? revision;
+
+  /// Client to host: the last [revision] this client received, i.e. the game
+  /// its action was made on. Lets the host refuse an action made on a game
+  /// that has since changed. Optional; older clients don't send it.
+  final int? base;
+
   const StateEnvelope({
     required this.index,
     required this.description,
     required this.eventJson,
     required this.state,
     this.history,
+    this.revision,
+    this.base,
   });
 
   /// Encodes this envelope as a JSON string ready to be wrapped in `S3nD:/[EOM]`.
@@ -40,6 +53,8 @@ class StateEnvelope {
         'e': jsonDecode(eventJson),
         's': state,
         if (history != null) 'h': history,
+        if (revision != null) 'v': revision,
+        if (base != null) 'b': base,
       });
 
   /// Attempts to decode [content] as a [StateEnvelope].
@@ -54,6 +69,8 @@ class StateEnvelope {
         eventJson: jsonEncode(map['e'] as Object),
         state: map['s'] as String,
         history: (map['h'] as List<dynamic>?)?.cast<String>(),
+        revision: map['v'] as int?,
+        base: map['b'] as int?,
       );
     } catch (_) {
       return null;

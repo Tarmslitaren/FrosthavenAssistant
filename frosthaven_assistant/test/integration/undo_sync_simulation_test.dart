@@ -14,6 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:frosthaven_assistant/Layout/view_models/main_menu_view_model.dart';
 import 'package:frosthaven_assistant/Resource/action_handler.dart';
 import 'package:frosthaven_assistant/Resource/commands/imbue_element_command.dart';
+import 'package:frosthaven_assistant/Resource/commands/use_element_command.dart';
 import 'package:frosthaven_assistant/Resource/enums.dart';
 import 'package:frosthaven_assistant/Resource/game_data.dart';
 import 'package:frosthaven_assistant/Resource/settings.dart';
@@ -50,8 +51,16 @@ class Device {
 
   void act(Elements element) =>
       gameState.action(ImbueElementCommand(element, false, gameState: gameState));
+  void use(Elements element) =>
+      gameState.action(UseElementCommand(element, gameState: gameState));
   void undo() => gameState.undo();
   void redo() => gameState.redo();
+
+  /// The elements currently in play.
+  Set<Elements> get board => {
+        for (final e in gameState.elementState.entries)
+          if (e.value != ElementState.inert) e.key
+      };
 
   @override
   String toString() => '$name@$position $history '
@@ -332,6 +341,95 @@ void main() {
       anna.undo();
       ben.act(Elements.values[(round + 3) % Elements.values.length]);
       await everyoneInStep();
+    }
+  });
+
+  // The checks above compare every player with the host. These also check
+  // the host's board against what it should be, so a wrong snapshot that
+  // everyone agrees on doesn't pass.
+
+  /// Clears the board (as host actions) and returns the history position
+  /// from which every action is an imbue on that clear board.
+  Future<int> clearBoard() async {
+    for (final e in host.board) {
+      host.use(e);
+      await everyoneInStep();
+    }
+    return host.position;
+  }
+
+  void expectBoard(Set<Elements> expected) {
+    for (final d in everyone) {
+      expect(d.board, expected, reason: '${d.name} board');
+    }
+  }
+
+  /// Every imbue in the history since [from] must be on the board and
+  /// nothing else: no action lost, none applied that the history lacks.
+  void expectBoardMatchesHistory(int from) {
+    final named = {
+      for (final e in Elements.values)
+        if (host.history
+            .sublist(from + 1, host.position + 1)
+            .any((d) => d.endsWith(' ${e.name}')))
+          e
+    };
+    expectBoard(named);
+  }
+
+  test('undo, redo and a player\'s replacing action restore the right board',
+      () async {
+    await clearBoard();
+    host.act(Elements.fire);
+    await everyoneInStep();
+    anna.act(Elements.ice);
+    await everyoneInStep();
+    host.undo();
+    await everyoneInStep();
+    expectBoard({Elements.fire});
+    ben.act(Elements.earth); // replaces the undone ice
+    await everyoneInStep();
+    expectBoard({Elements.fire, Elements.earth});
+    host.undo();
+    await everyoneInStep();
+    expectBoard({Elements.fire});
+    host.undo();
+    await everyoneInStep();
+    expectBoard({});
+    host.redo();
+    await everyoneInStep();
+    expectBoard({Elements.fire});
+    host.redo();
+    await everyoneInStep();
+    expectBoard({Elements.fire, Elements.earth});
+  });
+
+  test('a player tapping quickly while another acts: no action is lost',
+      () async {
+    for (var round = 0; round < 4; round++) {
+      final from = await clearBoard();
+      // Ben taps once while Anna taps three times; any order may result.
+      ben.act(Elements.earth);
+      anna.act(Elements.air);
+      anna.act(Elements.light);
+      anna.act(Elements.dark);
+      await everyoneInStep();
+      expectBoardMatchesHistory(from);
+    }
+  });
+
+  test('a player\'s action made before the host undid and acted is refused',
+      () async {
+    for (var round = 0; round < 4; round++) {
+      final from = await clearBoard();
+      anna.act(Elements.fire);
+      await everyoneInStep();
+      // All at once: Anna's action is made on the game before both.
+      host.undo();
+      host.act(Elements.dark);
+      anna.act(Elements.light);
+      await everyoneInStep();
+      expectBoardMatchesHistory(from);
     }
   });
 

@@ -153,6 +153,10 @@ class GameState {
   void acceptClientAction(int index, String description) =>
       _actionHandler.acceptClientAction(index, description);
   bool get historySynced => _actionHandler.historySynced;
+  int get revision => _actionHandler.revision;
+  void bumpRevision() => _actionHandler.bumpRevision();
+  int? get hostRevision => _actionHandler.hostRevision;
+  set hostRevision(int? value) => _actionHandler.hostRevision = value;
   ValueNotifier<UndoNotice?> get undoNotice => _actionHandler.undoNotice;
 
   ValueNotifier<int> get commandIndex => _actionHandler.commandIndex;

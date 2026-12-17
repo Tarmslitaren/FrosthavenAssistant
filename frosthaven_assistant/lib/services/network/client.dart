@@ -513,6 +513,8 @@ class Client {
         'Client Receive Data, index: ${envelope.index}, event:${event.runtimeType}',
       );
       _gameState.loadFromData(envelope.state);
+      final int? revision = envelope.revision;
+      if (revision != null) _gameState.hostRevision = revision;
       // Keep the action names in step before commandIndex fires, so the
       // undo/redo labels and action log read the right entries.
       final List<String>? history = envelope.history;

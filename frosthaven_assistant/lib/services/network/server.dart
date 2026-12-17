@@ -90,6 +90,22 @@ class Server extends GameServer {
   // applied: a player joining or resyncing then got the wrong board.)
   String _currentState() => _gameState.toString();
 
+  // The player whose actions were the last changes to the game, and the
+  // revision their first one was made on. Their client isn't sent its own
+  // actions back, so quick follow-ups still carry that revision.
+  Socket? _chainAuthor;
+  int? _chainBase;
+  int _chainRevision = -1;
+
+  bool _madeOnCurrentGame(StateUpdateMessage message, Socket client) {
+    final int? base = message.base;
+    if (base == null) return true; // older client: the index check only
+    if (base == _gameState.revision) return true;
+    return identical(client, _chainAuthor) &&
+        base == _chainBase &&
+        _chainRevision == _gameState.revision;
+  }
+
   @override
   void updateStateFromMessage(StateUpdateMessage message, Socket client) {
     if (message.index > _gameState.commandDescriptions.length) {
@@ -104,12 +120,22 @@ class Server extends GameServer {
         eventJson: _noEventJson,
         state: _currentState(),
         history: _gameState.commandDescriptions,
+            revision: _gameState.revision,
       ).encode());
-    } else if (message.index == _gameState.commandIndex.value + 1) {
-      // Only the very next action is accepted. One built on an older
-      // position (e.g. sent while another player's undo was on its way)
-      // would otherwise silently re-apply what was undone; it falls through
-      // to the Mismatch resync below instead.
+    } else if (message.index == _gameState.commandIndex.value + 1 &&
+        _madeOnCurrentGame(message, client)) {
+      // Only the very next action, made on the game as it is now, is
+      // accepted. Anything else (sent while another player's action or undo
+      // was on its way, or following one of this player's own refused
+      // actions) would overwrite those changes with an outdated game; it
+      // falls through to the Mismatch resync below instead.
+      final int? base = message.base;
+      if (base == null || base == _gameState.revision) {
+        _chainAuthor = client;
+        _chainBase = base;
+      }
+      _gameState.bumpRevision();
+      _chainRevision = _gameState.revision;
       if (message.index >= 0) {
         _gameState.acceptClientAction(message.index, message.description);
       }
@@ -125,6 +151,7 @@ class Server extends GameServer {
             description: message.description,
             eventJson: message.eventJson,
             state: _currentState(),
+            revision: _gameState.revision,
           ).encode(),
           client);
     } else {
@@ -142,6 +169,7 @@ class Server extends GameServer {
             eventJson: _noEventJson,
             state: _currentState(),
             history: _gameState.commandDescriptions,
+            revision: _gameState.revision,
           ).encode()}",
           client);
       //ignore if same index from server
@@ -174,6 +202,7 @@ class Server extends GameServer {
       eventJson: _noEventJson,
       state: _currentState(),
       history: _gameState.commandDescriptions,
+            revision: _gameState.revision,
     ).encode();
   }
 
@@ -260,6 +289,7 @@ class Server extends GameServer {
           eventJson: _noEventJson,
           state: _currentState(),
           history: _gameState.commandDescriptions,
+            revision: _gameState.revision,
         ).encode(),
         client);
   }

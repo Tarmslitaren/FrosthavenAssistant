@@ -10,6 +10,9 @@ class StateUpdateMessage {
   String eventJson = '{"type":"none"}';
   String data = "";
   int index = 0;
+  /// The host revision the client's action was made on ('b'); null from
+  /// clients that don't send it.
+  int? base;
 }
 
 abstract class GameServer {
@@ -88,6 +91,8 @@ abstract class GameServer {
       result.description = map['d'] as String;
       result.eventJson = jsonEncode(map['e'] as Object);
       result.data = map['s'] as String;
+      final Object? base = map['b'];
+      if (base is int) result.base = base;
       return result;
     } catch (_) {
       return null;

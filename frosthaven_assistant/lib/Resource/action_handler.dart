@@ -43,6 +43,7 @@ class ActionHandler {
     _commands.clear();
     _commandDescriptions.clear();
     _historySynced = false;
+    hostRevision = null;
     if (_gameSaveStates.length > 1) {
       _gameSaveStates.removeRange(0, _gameSaveStates.length - 1);
     }
@@ -63,6 +64,17 @@ class ActionHandler {
   /// a host too old to send it; the undo/redo UI then falls back to unnamed,
   /// always-enabled buttons.
   bool get historySynced => _historySynced;
+
+  /// On a host: goes up on every change of the game (see
+  /// [StateEnvelope.revision]).
+  int _revision = 0;
+  int get revision => _revision;
+  void bumpRevision() => _revision++;
+
+  /// On a client: the latest revision received from the host, sent back with
+  /// this client's actions. Null until the host sends one (older hosts never
+  /// do).
+  int? hostRevision;
 
   /// Replaces the action names with the host's list (client, on connect or
   /// resync).
@@ -164,6 +176,7 @@ class ActionHandler {
     bool isClient = _settings.client.value == ClientState.connected;
     if (!isClient) {
       if (commandIndex.value >= 0) {
+        if (isServer) bumpRevision();
         // Guard against out-of-bounds access: in the server multiplayer path
         // updateStateFromMessage sets commandIndex directly then calls save()
         // once, which can leave commandIndex >= gameSaveStates.length.
@@ -195,6 +208,7 @@ class ActionHandler {
                   description: _commandDescriptions[idx],
                   eventJson: UndoEvent(_commandDescriptions[idx]).toJsonString(),
                   state: saveState.getState(),
+                  revision: _revision,
                 ).encode());
               }
             }
@@ -221,6 +235,7 @@ class ActionHandler {
       if (commandIndex.value < _commandDescriptions.length - 1) {
         lastEvent.value = const NoEvent();
         commandIndex.value++;
+        if (isServer) bumpRevision();
         final nextIdx = commandIndex.value + 1;
         final nextState =
             (nextIdx < _gameSaveStates.length) ? _gameSaveStates[nextIdx] : null;
@@ -255,6 +270,7 @@ class ActionHandler {
             description: _commandDescriptions[idx],
             eventJson: RedoEvent(_commandDescriptions[idx]).toJsonString(),
             state: nextState.getState(),
+            revision: _revision,
           ).encode());
         }
       }
@@ -299,11 +315,13 @@ class ActionHandler {
     String eventJson = command.event.toJsonString();
     if (isServer) {
       log('server sends, index: ${commandIndex.value}, description:$description');
+      bumpRevision();
       _network.server.send(StateEnvelope(
         index: commandIndex.value,
         description: description,
         eventJson: eventJson,
         state: _gameState.toString(),
+        revision: _revision,
       ).encode());
     } else if (isClient) {
       log('client sends, index: ${commandIndex.value}, description:$description');
@@ -312,6 +330,7 @@ class ActionHandler {
         description: description,
         eventJson: eventJson,
         state: _gameState.toString(),
+        base: hostRevision,
       ).encode());
     }
 
