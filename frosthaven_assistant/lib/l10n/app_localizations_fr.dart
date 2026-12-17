@@ -1178,4 +1178,24 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get cmdRemoveNoMonsters => 'Aucun monstre retiré';
+
+  @override
+  String undoNoticeUndone(String description) {
+    return 'Annulé : $description';
+  }
+
+  @override
+  String undoNoticeRedone(String description) {
+    return 'Rétabli : $description';
+  }
+
+  @override
+  String undoNoticeUndoneMany(int count) {
+    return '$count actions annulées';
+  }
+
+  @override
+  String undoNoticeRedoneMany(int count) {
+    return '$count actions rétablies';
+  }
 }

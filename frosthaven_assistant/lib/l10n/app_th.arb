@@ -320,5 +320,9 @@
   "cmdUseFhPerks": "{character} ใช้สิทธิพิเศษ Frosthaven",
   "cmdDontUseFhPerks": "{character} ไม่ใช้สิทธิพิเศษ Frosthaven",
   "cmdRemoveNoCharacters": "ไม่ได้นำตัวละครออก",
-  "cmdRemoveNoMonsters": "ไม่ได้นำมอนสเตอร์ออก"
+  "cmdRemoveNoMonsters": "ไม่ได้นำมอนสเตอร์ออก",
+  "undoNoticeUndone": "ยกเลิกแล้ว: {description}",
+  "undoNoticeRedone": "ทำซ้ำแล้ว: {description}",
+  "undoNoticeUndoneMany": "ยกเลิก {count} การกระทำ",
+  "undoNoticeRedoneMany": "ทำซ้ำ {count} การกระทำ"
 }

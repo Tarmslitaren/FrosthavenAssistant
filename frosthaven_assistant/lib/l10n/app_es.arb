@@ -320,5 +320,9 @@
   "cmdUseFhPerks": "{character} usar ventajas Frosthaven",
   "cmdDontUseFhPerks": "{character} no usar ventajas Frosthaven",
   "cmdRemoveNoCharacters": "Sin personajes retirados",
-  "cmdRemoveNoMonsters": "Sin monstruos retirados"
+  "cmdRemoveNoMonsters": "Sin monstruos retirados",
+  "undoNoticeUndone": "Deshecho: {description}",
+  "undoNoticeRedone": "Rehecho: {description}",
+  "undoNoticeUndoneMany": "Se deshicieron {count} acciones",
+  "undoNoticeRedoneMany": "Se rehicieron {count} acciones"
 }

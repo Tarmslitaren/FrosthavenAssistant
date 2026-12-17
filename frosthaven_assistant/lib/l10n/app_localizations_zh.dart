@@ -1155,6 +1155,26 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get cmdRemoveNoMonsters => '未移除任何怪物';
+
+  @override
+  String undoNoticeUndone(String description) {
+    return '已撤销：$description';
+  }
+
+  @override
+  String undoNoticeRedone(String description) {
+    return '已重做：$description';
+  }
+
+  @override
+  String undoNoticeUndoneMany(int count) {
+    return '已撤销 $count 个操作';
+  }
+
+  @override
+  String undoNoticeRedoneMany(int count) {
+    return '已重做 $count 个操作';
+  }
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -2276,4 +2296,24 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get cmdRemoveNoMonsters => '未移除任何怪物';
+
+  @override
+  String undoNoticeUndone(String description) {
+    return '已復原：$description';
+  }
+
+  @override
+  String undoNoticeRedone(String description) {
+    return '已重做：$description';
+  }
+
+  @override
+  String undoNoticeUndoneMany(int count) {
+    return '已復原 $count 個動作';
+  }
+
+  @override
+  String undoNoticeRedoneMany(int count) {
+    return '已重做 $count 個動作';
+  }
 }

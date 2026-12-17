@@ -513,5 +513,13 @@
   "cmdDontUseFhPerks": "{character} don't use Frosthaven Perks",
   "@cmdDontUseFhPerks": { "placeholders": { "character": { "type": "String" } } },
   "cmdRemoveNoCharacters": "Remove no characters",
-  "cmdRemoveNoMonsters": "Remove no monsters"
+  "cmdRemoveNoMonsters": "Remove no monsters",
+  "undoNoticeUndone": "Undone: {description}",
+  "@undoNoticeUndone": { "placeholders": { "description": { "type": "String" } } },
+  "undoNoticeRedone": "Redone: {description}",
+  "@undoNoticeRedone": { "placeholders": { "description": { "type": "String" } } },
+  "undoNoticeUndoneMany": "Undid {count} actions",
+  "@undoNoticeUndoneMany": { "placeholders": { "count": { "type": "int" } } },
+  "undoNoticeRedoneMany": "Redid {count} actions",
+  "@undoNoticeRedoneMany": { "placeholders": { "count": { "type": "int" } } }
 }

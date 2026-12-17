@@ -21,6 +21,7 @@ import 'character_amds_widget.dart';
 import 'menus/AutoAddStandeeMenu/auto_add_standee_menu.dart';
 import 'menus/main_menu.dart';
 import 'view_models/main_scaffold_view_model.dart';
+import 'undo_notice_banner.dart';
 
 class MainScaffold extends StatelessWidget {
   const MainScaffold({super.key, this.settings});
@@ -141,6 +142,7 @@ class MainScaffoldBody extends StatelessWidget {
                 )),
               const ToastNotifier(),
               const AutoAddDialogTrigger(),
+              const UndoNoticeBanner(),
               ValueListenableBuilder<Map<String, CampaignModel>>(
                   valueListenable: vm.modelData,
                   builder: (context, value, child) {

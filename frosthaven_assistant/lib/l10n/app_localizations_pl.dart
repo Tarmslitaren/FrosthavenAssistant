@@ -1168,4 +1168,24 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get cmdRemoveNoMonsters => 'Nie usunięto potworów';
+
+  @override
+  String undoNoticeUndone(String description) {
+    return 'Cofnięto: $description';
+  }
+
+  @override
+  String undoNoticeRedone(String description) {
+    return 'Ponowiono: $description';
+  }
+
+  @override
+  String undoNoticeUndoneMany(int count) {
+    return 'Cofnięte akcje: $count';
+  }
+
+  @override
+  String undoNoticeRedoneMany(int count) {
+    return 'Ponowione akcje: $count';
+  }
 }

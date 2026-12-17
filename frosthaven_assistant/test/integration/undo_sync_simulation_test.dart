@@ -1,0 +1,285 @@
+// ignore_for_file: no-magic-number, avoid-late-keyword, avoid-top-level-members-in-tests, prefer-match-file-name, avoid-non-null-assertion
+
+// Simulates a table: one host and several players' devices, all running the
+// real app classes (Server, Client, GameState, ActionHandler) over real TCP
+// sockets on loopback. Checks that everyone stays in step through actions,
+// undos, redos, roll-backs and late joins — same position, same named
+// history, same undo/redo labels — and that every device is told by name
+// what was undone or redone, for the banner.
+
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:frosthaven_assistant/Layout/view_models/main_menu_view_model.dart';
+import 'package:frosthaven_assistant/Resource/action_handler.dart';
+import 'package:frosthaven_assistant/Resource/commands/imbue_element_command.dart';
+import 'package:frosthaven_assistant/Resource/enums.dart';
+import 'package:frosthaven_assistant/Resource/game_data.dart';
+import 'package:frosthaven_assistant/Resource/settings.dart';
+import 'package:frosthaven_assistant/Resource/state/game_state.dart';
+import 'package:frosthaven_assistant/services/network/client.dart';
+import 'package:frosthaven_assistant/services/network/communication.dart';
+import 'package:frosthaven_assistant/services/network/connection.dart';
+import 'package:frosthaven_assistant/services/network/network.dart';
+import 'package:frosthaven_assistant/services/network/server.dart';
+import 'package:frosthaven_assistant/services/service_locator.dart';
+import 'package:mockito/mockito.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../services/client_test.mocks.dart';
+
+// ─── The table ────────────────────────────────────────────────────────────────
+
+/// One device at the table: host or player.
+class Device {
+  Device(this.name, this.gameState, this.settings, {this.client});
+
+  final String name;
+  final GameState gameState;
+  final Settings settings;
+  final Client? client;
+  final notices = <UndoNotice>[];
+
+  int get position => gameState.commandIndex.value;
+  List<String> get history => gameState.commandDescriptions;
+
+  MainMenuViewModel get menu =>
+      MainMenuViewModel(gameState: gameState, settings: settings,
+          client: client ?? getIt<Client>());
+
+  void act(Elements element) =>
+      gameState.action(ImbueElementCommand(element, false, gameState: gameState));
+  void undo() => gameState.undo();
+  void redo() => gameState.redo();
+
+  @override
+  String toString() => '$name@$position $history';
+}
+
+late Device host;
+late Server server;
+late int port;
+final players = <Device>[];
+
+Future<void> _startHost() async {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  SharedPreferences.setMockInitialValues({});
+
+  final settings = Settings();
+  settings.server.value = true;
+  final connection = Connection();
+  final communication = Communication(connection: connection);
+  final gameState =
+      GameState(communication: communication, settings: settings);
+  server = Server(
+    gameState: gameState,
+    communication: communication,
+    connection: connection,
+    settings: settings,
+  );
+  getIt.registerSingleton<Settings>(settings);
+  getIt.registerSingleton<GameState>(gameState);
+  getIt.registerSingleton<Communication>(communication);
+  getIt.registerSingleton<Connection>(connection);
+  getIt.registerSingleton<Network>(Network(server: server));
+  getIt.registerLazySingleton<GameData>(() => GameData());
+  getIt.registerLazySingleton<Client>(() => Client());
+
+  gameState.init();
+  await getIt<GameData>().loadData('assets/testData/');
+  gameState.load();
+
+  // ignore: discarded_futures
+  server.startServerInternal('127.0.0.1', 0);
+  await until(() => server.serverSocket != null, 'host to start');
+  port = server.serverSocket!.port;
+  host = Device('host', gameState, settings);
+  gameState.undoNotice.addListener(
+      () => host.notices.add(gameState.undoNotice.value!));
+}
+
+/// A player's device joins the host's game, as the app does.
+Future<Device> join(String name) async {
+  final settings = Settings();
+  settings.lastKnownPort = '$port';
+  settings.lastKnownConnection = '127.0.0.1';
+  final network = MockNetwork();
+  when(network.networkMessage).thenReturn(ValueNotifier<String>(''));
+  when(network.networkMessageIsError).thenReturn(ValueNotifier<bool>(false));
+  when(network.appInBackground).thenReturn(false);
+  final connection = Connection();
+  final communication = Communication(connection: connection);
+  final gameState = GameState(
+      communication: communication, settings: settings, network: network);
+  gameState.init();
+  final client = Client(
+    gameState: gameState,
+    communication: communication,
+    connection: connection,
+    network: network,
+    settings: settings,
+  );
+  final device = Device(name, gameState, settings, client: client);
+  gameState.undoNotice.addListener(
+      () => device.notices.add(gameState.undoNotice.value!));
+
+  await client.connect('127.0.0.1');
+  await until(() => gameState.historySynced, '$name to receive the history');
+  players.add(device);
+  return device;
+}
+
+Future<void> until(bool Function() condition, String what) async {
+  for (var i = 0; i < 300; i++) {
+    if (condition()) return;
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+  }
+  fail('Timed out waiting for $what. Host: $host. Players: $players');
+}
+
+/// Waits until every player matches the host, then checks it fully.
+Future<void> everyoneInStep() async {
+  await until(
+      () => players.every((p) =>
+          p.position == host.position && listEquals(p.history, host.history)),
+      'everyone to be in step');
+  for (final p in players) {
+    expect(p.position, host.position, reason: '${p.name} position');
+    expect(p.history, host.history, reason: '${p.name} history');
+    expect(p.menu.undoDescription, host.menu.undoDescription,
+        reason: '${p.name} undo label');
+    expect(p.menu.redoDescription, host.menu.redoDescription,
+        reason: '${p.name} redo label');
+    expect(p.menu.undoEnabled, host.menu.undoEnabled,
+        reason: '${p.name} undo enabled');
+    expect(p.menu.redoEnabled, host.menu.redoEnabled,
+        reason: '${p.name} redo enabled');
+  }
+}
+
+List<Device> get everyone => [host, ...players];
+
+Future<void> everyoneTold(UndoNoticeKind kind, List<String> names) async {
+  await until(() => everyone.every((d) => d.notices.length >= names.length),
+      'everyone to be told about the ${kind.name}');
+  for (final d in everyone) {
+    expect(d.notices.map((n) => n.kind), everyElement(kind),
+        reason: '${d.name} notice kind');
+    expect(d.notices.map((n) => n.description), names,
+        reason: '${d.name} told what was ${kind.name}ne');
+  }
+}
+
+void clearNotices() {
+  for (final d in everyone) {
+    d.notices.clear();
+  }
+}
+
+// ─── The game ─────────────────────────────────────────────────────────────────
+
+void main() {
+  setUpAll(_startHost);
+  tearDownAll(() {
+    for (final p in players) {
+      p.client!.disconnect(null);
+    }
+    server.stopServer(null);
+  });
+
+  // One continuous evening at the table; each step builds on the last.
+
+  late Device anna;
+  late Device ben;
+
+  test('two players join and see the same, named history', () async {
+    host.act(Elements.fire);
+    anna = await join('Anna');
+    ben = await join('Ben');
+    await everyoneInStep();
+    expect(anna.menu.undoDescription, isNotNull,
+        reason: 'clients now get named undo');
+  });
+
+  test('actions from host and players reach everyone in order', () async {
+    host.act(Elements.ice);
+    await everyoneInStep();
+    anna.act(Elements.air);
+    await everyoneInStep();
+    ben.act(Elements.earth);
+    await everyoneInStep();
+    expect(host.history, hasLength(4));
+  });
+
+  test('host undo: everyone moves back and is told what', () async {
+    clearNotices();
+    final undone = host.history[host.position];
+    host.undo();
+    await everyoneInStep();
+    await everyoneTold(UndoNoticeKind.undo, [undone]);
+    expect(anna.menu.redoDescription, undone);
+  });
+
+  test('player undo: done by the host, everyone is told', () async {
+    clearNotices();
+    final undone = host.history[host.position];
+    anna.undo();
+    await everyoneTold(UndoNoticeKind.undo, [undone]);
+    await everyoneInStep();
+  });
+
+  test('player redo: everyone moves forward and is told', () async {
+    clearNotices();
+    final redone = host.history[host.position + 1];
+    ben.redo();
+    await everyoneTold(UndoNoticeKind.redo, [redone]);
+    await everyoneInStep();
+  });
+
+  test('a new action after an undo replaces the undone ones everywhere',
+      () async {
+    final before = host.position;
+    expect(host.menu.redoEnabled, isTrue, reason: 'something to replace');
+    ben.act(Elements.light);
+    await everyoneInStep();
+    expect(host.position, before + 1);
+    expect(host.history, hasLength(before + 2),
+        reason: 'the redo list is gone');
+    expect(host.menu.redoEnabled, isFalse);
+  });
+
+  test('a late joiner gets the whole history, redoable part included',
+      () async {
+    host.undo();
+    await everyoneInStep();
+    final carl = await join('Carl');
+    await everyoneInStep();
+    expect(carl.menu.redoDescription, isNotNull);
+    host.redo();
+    await everyoneInStep();
+  });
+
+  test('roll back three actions: everyone is told each, in order', () async {
+    clearNotices();
+    final names = [
+      for (var i = host.position; i > host.position - 3; i--) host.history[i]
+    ];
+    for (var k = 0; k < 3; k++) {
+      anna.undo(); // as the action log's roll-back does
+    }
+    await everyoneTold(UndoNoticeKind.undo, names);
+    await everyoneInStep();
+  });
+
+  test('the game carries on normally afterwards', () async {
+    host.act(Elements.dark);
+    await everyoneInStep();
+    anna.act(Elements.fire);
+    await everyoneInStep();
+    clearNotices();
+    host.undo();
+    await everyoneTold(UndoNoticeKind.undo, [anna.history.last]);
+    await everyoneInStep();
+  });
+}

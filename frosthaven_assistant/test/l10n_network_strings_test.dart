@@ -10,5 +10,13 @@ void main() {
       expect(l10n.reconnectingToServer, isNotEmpty);
       expect(l10n.reconnectFailed, isNotEmpty);
     });
+
+    test('undo banner messages name the action or count for $locale', () {
+      final l10n = lookupAppLocalizations(locale);
+      expect(l10n.undoNoticeUndone('Imbue fire'), contains('Imbue fire'));
+      expect(l10n.undoNoticeRedone('Imbue fire'), contains('Imbue fire'));
+      expect(l10n.undoNoticeUndoneMany(3), contains('3'));
+      expect(l10n.undoNoticeRedoneMany(3), contains('3'));
+    });
   }
 }

@@ -320,5 +320,9 @@
   "cmdUseFhPerks": "{character} 使用Frosthaven特權",
   "cmdDontUseFhPerks": "{character} 不使用Frosthaven特權",
   "cmdRemoveNoCharacters": "未移除任何角色",
-  "cmdRemoveNoMonsters": "未移除任何怪物"
+  "cmdRemoveNoMonsters": "未移除任何怪物",
+  "undoNoticeUndone": "已復原：{description}",
+  "undoNoticeRedone": "已重做：{description}",
+  "undoNoticeUndoneMany": "已復原 {count} 個動作",
+  "undoNoticeRedoneMany": "已重做 {count} 個動作"
 }

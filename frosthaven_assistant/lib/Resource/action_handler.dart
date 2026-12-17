@@ -15,6 +15,18 @@ class ListUpdateNotifier extends ChangeNotifier {
   void notify() => notifyListeners();
 }
 
+enum UndoNoticeKind { undo, redo }
+
+/// Something was undone or redone, for the banner that lets everyone at the
+/// table follow along. A new instance per occurrence, so listeners fire even
+/// when the same action is undone twice.
+class UndoNotice {
+  const UndoNotice(this.kind, this.description);
+
+  final UndoNoticeKind kind;
+  final String description;
+}
+
 class ActionHandler {
   final commandIndex = ValueNotifier<int>(-1);
   final List<Command?> _commands = [];
@@ -30,6 +42,7 @@ class ActionHandler {
   void resetCommandHistory() {
     _commands.clear();
     _commandDescriptions.clear();
+    _historySynced = false;
     if (_gameSaveStates.length > 1) {
       _gameSaveStates.removeRange(0, _gameSaveStates.length - 1);
     }
@@ -40,10 +53,67 @@ class ActionHandler {
     _commands.clear();
   }
 
-  /// Inserts a description received from the network at [index].
-  void insertReceivedDescription(int index, String description) {
-    _commandDescriptions.insert(index, description);
+  /// Fires on every undo and redo: locally, and on clients when the host
+  /// reports one.
+  final undoNotice = ValueNotifier<UndoNotice?>(null);
+
+  bool _historySynced = false;
+
+  /// Whether a client holds the host's full list of action names. False with
+  /// a host too old to send it; the undo/redo UI then falls back to unnamed,
+  /// always-enabled buttons.
+  bool get historySynced => _historySynced;
+
+  /// Replaces the action names with the host's list (client, on connect or
+  /// resync).
+  void replaceHistory(List<String> descriptions) {
+    _commandDescriptions
+      ..clear()
+      ..addAll(descriptions);
+    _historySynced = true;
   }
+
+  /// Records a new action at [index] (client): names it and, like any new
+  /// action, drops whatever was redoable after it.
+  void recordReceivedAction(int index, String description) {
+    if (index < 0) return;
+    while (_commandDescriptions.length < index) {
+      _commandDescriptions.add(''); // gap from before we joined
+    }
+    if (_commandDescriptions.length == index) {
+      _commandDescriptions.add(description);
+    } else {
+      _commandDescriptions[index] = description;
+      _commandDescriptions.removeRange(index + 1, _commandDescriptions.length);
+    }
+  }
+
+  /// Records that the action at [index] was redone (client). Unlike a new
+  /// action, later redoable entries stay.
+  void recordReceivedRedo(int index, String description) {
+    if (index < 0) return;
+    while (_commandDescriptions.length <= index) {
+      _commandDescriptions.add('');
+    }
+    if (description.isNotEmpty) _commandDescriptions[index] = description;
+  }
+
+  /// Host side: a client's action is about to become action [index]. Treated
+  /// like a local action: named at its position, with anything redoable after
+  /// it dropped, names and snapshots alike. (Inserting instead left an undone
+  /// action in the history as if still applied, and misaligned the snapshots
+  /// a later undo restores.)
+  void acceptClientAction(int index, String description) {
+    recordReceivedAction(index, description);
+    if (_gameSaveStates.length > index + 1) {
+      _gameSaveStates.removeRange(index + 1, _gameSaveStates.length);
+    }
+  }
+
+  String _descriptionAt(int index) =>
+      index >= 0 && index < _commandDescriptions.length
+          ? _commandDescriptions[index]
+          : '';
 
   /// Appends a save-state snapshot. Called by [GameState.save] and [GameState.load].
   void addSaveState(GameSaveState state) {
@@ -117,21 +187,28 @@ class ActionHandler {
               final idx = commandIndex.value;
               if (idx >= 0 && idx < _commandDescriptions.length) {
                 log('server sends, undo index: $idx, description:${_commandDescriptions[idx]}');
-                //should send a special undo message? yes
+                // The index is the position *after* the undo, which is what
+                // clients adopt. (It used to be the position before, leaving
+                // every client one step ahead of the host.)
                 _network.server.send(StateEnvelope(
-                  index: idx,
+                  index: idx - 1,
                   description: _commandDescriptions[idx],
-                  eventJson: const NoEvent().toJsonString(),
+                  eventJson: UndoEvent(_commandDescriptions[idx]).toJsonString(),
                   state: saveState.getState(),
                 ).encode());
               }
             }
           }
         }
+        final String undone = _descriptionAt(commandIndex.value);
         lastEvent.value = const NoEvent();
         commandIndex.value--;
+        if (saveState != null && undone.isNotEmpty) {
+          undoNotice.value = UndoNotice(UndoNoticeKind.undo, undone);
+        }
       }
     } else {
+      // The host does the undo and reports it back, banner included.
       _communication.sendToAll("undo");
     }
   }
@@ -151,6 +228,10 @@ class ActionHandler {
         nextState.saveToDisk(_gameState);
         //also run generic update ui function
         updateAllUI();
+        final String redone = _descriptionAt(commandIndex.value);
+        if (redone.isNotEmpty) {
+          undoNotice.value = UndoNotice(UndoNoticeKind.redo, redone);
+        }
       } else {
         //just send message to server
         _communication.sendToAll("redo");
@@ -167,7 +248,7 @@ class ActionHandler {
           _network.server.send(StateEnvelope(
             index: idx,
             description: _commandDescriptions[idx],
-            eventJson: const NoEvent().toJsonString(),
+            eventJson: RedoEvent(_commandDescriptions[idx]).toJsonString(),
             state: nextState.getState(),
           ).encode());
         }
@@ -184,10 +265,17 @@ class ActionHandler {
     command.execute();
     if (_commands.length > commandIndex.value) {
       _commands.insert(commandIndex.value + 1, command);
-      _commandDescriptions.insert(commandIndex.value + 1, command.describe());
+      if (!isClient) {
+        _commandDescriptions.insert(commandIndex.value + 1, command.describe());
+      }
     } else {
       _commands.add(command);
-      _commandDescriptions.add(command.describe());
+      if (!isClient) _commandDescriptions.add(command.describe());
+    }
+    if (isClient) {
+      // A client's names follow the host's positions, not its own commands
+      // list (which only holds this device's actions).
+      recordReceivedAction(commandIndex.value + 1, command.describe());
     }
 
     // Set event before commandIndex fires so VLB callbacks see the correct value.
@@ -197,8 +285,10 @@ class ActionHandler {
     //remove possible redo list
     if (_commands.length - 1 > commandIndex.value) {
       _commands.removeRange(commandIndex.value + 1, _commands.length);
-      _commandDescriptions.removeRange(
-          commandIndex.value + 1, _commandDescriptions.length);
+      if (!isClient) {
+        _commandDescriptions.removeRange(
+            commandIndex.value + 1, _commandDescriptions.length);
+      }
     }
     if (_gameSaveStates.length > commandIndex.value + 1) {
       //remove future game states

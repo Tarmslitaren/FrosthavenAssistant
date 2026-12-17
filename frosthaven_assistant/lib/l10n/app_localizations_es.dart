@@ -1178,4 +1178,24 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get cmdRemoveNoMonsters => 'Sin monstruos retirados';
+
+  @override
+  String undoNoticeUndone(String description) {
+    return 'Deshecho: $description';
+  }
+
+  @override
+  String undoNoticeRedone(String description) {
+    return 'Rehecho: $description';
+  }
+
+  @override
+  String undoNoticeUndoneMany(int count) {
+    return 'Se deshicieron $count acciones';
+  }
+
+  @override
+  String undoNoticeRedoneMany(int count) {
+    return 'Se rehicieron $count acciones';
+  }
 }

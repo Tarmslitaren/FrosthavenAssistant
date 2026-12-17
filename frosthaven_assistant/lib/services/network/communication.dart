@@ -20,11 +20,17 @@ class StateEnvelope {
   final String eventJson;
   final String state;
 
+  /// The full list of action names, oldest first, when the sender includes
+  /// it (on connect and on resync). Lets a client show named undo/redo and
+  /// the action log. Older senders omit it and older receivers ignore it.
+  final List<String>? history;
+
   const StateEnvelope({
     required this.index,
     required this.description,
     required this.eventJson,
     required this.state,
+    this.history,
   });
 
   /// Encodes this envelope as a JSON string ready to be wrapped in `S3nD:/[EOM]`.
@@ -33,6 +39,7 @@ class StateEnvelope {
         'd': description,
         'e': jsonDecode(eventJson),
         's': state,
+        if (history != null) 'h': history,
       });
 
   /// Attempts to decode [content] as a [StateEnvelope].
@@ -46,6 +53,7 @@ class StateEnvelope {
         description: map['d'] as String,
         eventJson: jsonEncode(map['e'] as Object),
         state: map['s'] as String,
+        history: (map['h'] as List<dynamic>?)?.cast<String>(),
       );
     } catch (_) {
       return null;

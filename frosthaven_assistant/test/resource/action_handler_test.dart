@@ -1,6 +1,7 @@
 // ignore_for_file: no-magic-number
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:frosthaven_assistant/Resource/action_handler.dart';
 import 'package:frosthaven_assistant/Resource/commands/add_monster_command.dart';
 import 'package:frosthaven_assistant/Resource/commands/set_level_command.dart';
 import 'package:frosthaven_assistant/Resource/settings.dart';
@@ -214,6 +215,80 @@ void main() {
         expect(() => gs.redo(), returnsNormally);
         settings.server.value = false;
       });
+    });
+  });
+
+  group('action names on clients', () {
+    // A fresh handler per test; these methods only touch the name list.
+    late GameState gs;
+    setUp(() {
+      gs = getIt<GameState>();
+      gs.resetCommandHistory();
+    });
+
+    test('the host\'s list replaces whatever the client had', () {
+      gs.recordReceivedAction(0, 'old');
+      gs.replaceHistory(['a', 'b', 'c']);
+      expect(gs.commandDescriptions, ['a', 'b', 'c']);
+      expect(gs.historySynced, isTrue);
+    });
+
+    test('a new action is named at its position and ends any redo list', () {
+      gs.replaceHistory(['a', 'b', 'c']); // b and c undone, redoable
+      gs.recordReceivedAction(1, 'new');
+      expect(gs.commandDescriptions, ['a', 'new']);
+    });
+
+    test('an action past the end appends, filling gaps from before joining',
+        () {
+      gs.recordReceivedAction(2, 'late');
+      expect(gs.commandDescriptions, ['', '', 'late']);
+      gs.recordReceivedAction(3, 'next');
+      expect(gs.commandDescriptions, ['', '', 'late', 'next']);
+    });
+
+    test('a redo keeps later redoable actions', () {
+      gs.replaceHistory(['a', 'b', 'c']);
+      gs.recordReceivedRedo(1, 'b');
+      expect(gs.commandDescriptions, ['a', 'b', 'c']);
+    });
+
+    test('resetting history forgets that it was synced', () {
+      gs.replaceHistory(['a']);
+      gs.resetCommandHistory();
+      expect(gs.historySynced, isFalse);
+      expect(gs.commandDescriptions, isEmpty);
+    });
+  });
+
+  group('undo notices', () {
+    test('undo and redo announce the action by name', () {
+      final gs = getIt<GameState>();
+      final notices = <UndoNotice>[];
+      void listener() => notices.add(gs.undoNotice.value!);
+      gs.undoNotice.addListener(listener);
+      addTearDown(() => gs.undoNotice.removeListener(listener));
+
+      gs.action(SetLevelCommand(2, null));
+      gs.action(SetLevelCommand(3, null));
+      final name = gs.commandDescriptions[gs.commandIndex.value];
+      gs.undo();
+      gs.redo();
+
+      expect(notices.map((n) => n.kind),
+          [UndoNoticeKind.undo, UndoNoticeKind.redo]);
+      expect(notices.map((n) => n.description), [name, name]);
+      gs.undo();
+      gs.undo();
+    });
+
+    test('nothing is announced when there is nothing to undo', () {
+      final gs = getIt<GameState>();
+      gs.resetCommandHistory();
+      gs.commandIndex.value = -1;
+      final before = gs.undoNotice.value;
+      gs.undo();
+      expect(gs.undoNotice.value, same(before));
     });
   });
 }

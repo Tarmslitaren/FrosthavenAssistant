@@ -1156,4 +1156,24 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get cmdRemoveNoMonsters => '제거된 몬스터 없음';
+
+  @override
+  String undoNoticeUndone(String description) {
+    return '실행 취소됨: $description';
+  }
+
+  @override
+  String undoNoticeRedone(String description) {
+    return '다시 실행됨: $description';
+  }
+
+  @override
+  String undoNoticeUndoneMany(int count) {
+    return '$count개 작업 실행 취소됨';
+  }
+
+  @override
+  String undoNoticeRedoneMany(int count) {
+    return '$count개 작업 다시 실행됨';
+  }
 }

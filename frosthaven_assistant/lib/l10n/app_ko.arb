@@ -320,5 +320,9 @@
   "cmdUseFhPerks": "{character} Frosthaven 특전 사용",
   "cmdDontUseFhPerks": "{character} Frosthaven 특전 미사용",
   "cmdRemoveNoCharacters": "제거된 캐릭터 없음",
-  "cmdRemoveNoMonsters": "제거된 몬스터 없음"
+  "cmdRemoveNoMonsters": "제거된 몬스터 없음",
+  "undoNoticeUndone": "실행 취소됨: {description}",
+  "undoNoticeRedone": "다시 실행됨: {description}",
+  "undoNoticeUndoneMany": "{count}개 작업 실행 취소됨",
+  "undoNoticeRedoneMany": "{count}개 작업 다시 실행됨"
 }

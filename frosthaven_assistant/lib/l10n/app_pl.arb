@@ -320,5 +320,9 @@
   "cmdUseFhPerks": "{character} używa atutów Frosthaven",
   "cmdDontUseFhPerks": "{character} nie używa atutów Frosthaven",
   "cmdRemoveNoCharacters": "Nie usunięto postaci",
-  "cmdRemoveNoMonsters": "Nie usunięto potworów"
+  "cmdRemoveNoMonsters": "Nie usunięto potworów",
+  "undoNoticeUndone": "Cofnięto: {description}",
+  "undoNoticeRedone": "Ponowiono: {description}",
+  "undoNoticeUndoneMany": "Cofnięte akcje: {count}",
+  "undoNoticeRedoneMany": "Ponowione akcje: {count}"
 }

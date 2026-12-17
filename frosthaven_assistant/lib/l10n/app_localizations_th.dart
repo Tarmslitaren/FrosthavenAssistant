@@ -1163,4 +1163,24 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get cmdRemoveNoMonsters => 'ไม่ได้นำมอนสเตอร์ออก';
+
+  @override
+  String undoNoticeUndone(String description) {
+    return 'ยกเลิกแล้ว: $description';
+  }
+
+  @override
+  String undoNoticeRedone(String description) {
+    return 'ทำซ้ำแล้ว: $description';
+  }
+
+  @override
+  String undoNoticeUndoneMany(int count) {
+    return 'ยกเลิก $count การกระทำ';
+  }
+
+  @override
+  String undoNoticeRedoneMany(int count) {
+    return 'ทำซ้ำ $count การกระทำ';
+  }
 }

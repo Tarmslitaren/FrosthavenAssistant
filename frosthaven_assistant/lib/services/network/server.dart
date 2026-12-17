@@ -104,10 +104,11 @@ class Server extends GameServer {
         description: commandDescription,
         eventJson: _noEventJson,
         state: _lastSavedState(),
+        history: _gameState.commandDescriptions,
       ).encode());
     } else if (message.index > _gameState.commandIndex.value) {
       if (message.index >= 0) {
-        _gameState.insertReceivedDescription(message.index, message.description);
+        _gameState.acceptClientAction(message.index, message.description);
       }
       _gameState.loadFromData(message.data);
       // Set event before commandIndex fires so VLB callbacks see it.
@@ -118,7 +119,7 @@ class Server extends GameServer {
       sendToOthers(
           StateEnvelope(
             index: _gameState.commandIndex.value,
-            description: _gameState.commandDescriptions.last,
+            description: message.description,
             eventJson: message.eventJson,
             state: _lastSavedState(),
           ).encode(),
@@ -137,6 +138,7 @@ class Server extends GameServer {
             description: mismatchDesc,
             eventJson: _noEventJson,
             state: _lastSavedState(),
+            history: _gameState.commandDescriptions,
           ).encode()}",
           client);
       //ignore if same index from server
@@ -168,6 +170,7 @@ class Server extends GameServer {
       description: commandDescription,
       eventJson: _noEventJson,
       state: _lastSavedState(),
+      history: _gameState.commandDescriptions,
     ).encode();
   }
 
@@ -253,6 +256,7 @@ class Server extends GameServer {
           description: commandDescription,
           eventJson: _noEventJson,
           state: _lastSavedState(),
+          history: _gameState.commandDescriptions,
         ).encode(),
         client);
   }

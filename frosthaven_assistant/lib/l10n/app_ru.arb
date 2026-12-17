@@ -320,5 +320,9 @@
   "cmdUseFhPerks": "{character} использует особенности Frosthaven",
   "cmdDontUseFhPerks": "{character} не использует особенности Frosthaven",
   "cmdRemoveNoCharacters": "Персонажи не убраны",
-  "cmdRemoveNoMonsters": "Монстры не убраны"
+  "cmdRemoveNoMonsters": "Монстры не убраны",
+  "undoNoticeUndone": "Отменено: {description}",
+  "undoNoticeRedone": "Повторено: {description}",
+  "undoNoticeUndoneMany": "Отменено действий: {count}",
+  "undoNoticeRedoneMany": "Повторено действий: {count}"
 }

@@ -1175,4 +1175,24 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get cmdRemoveNoMonsters => 'Монстры не убраны';
+
+  @override
+  String undoNoticeUndone(String description) {
+    return 'Отменено: $description';
+  }
+
+  @override
+  String undoNoticeRedone(String description) {
+    return 'Повторено: $description';
+  }
+
+  @override
+  String undoNoticeUndoneMany(int count) {
+    return 'Отменено действий: $count';
+  }
+
+  @override
+  String undoNoticeRedoneMany(int count) {
+    return 'Повторено действий: $count';
+  }
 }

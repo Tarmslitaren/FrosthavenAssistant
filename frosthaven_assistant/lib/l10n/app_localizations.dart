@@ -2095,6 +2095,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Remove no monsters'**
   String get cmdRemoveNoMonsters;
+
+  /// No description provided for @undoNoticeUndone.
+  ///
+  /// In en, this message translates to:
+  /// **'Undone: {description}'**
+  String undoNoticeUndone(String description);
+
+  /// No description provided for @undoNoticeRedone.
+  ///
+  /// In en, this message translates to:
+  /// **'Redone: {description}'**
+  String undoNoticeRedone(String description);
+
+  /// No description provided for @undoNoticeUndoneMany.
+  ///
+  /// In en, this message translates to:
+  /// **'Undid {count} actions'**
+  String undoNoticeUndoneMany(int count);
+
+  /// No description provided for @undoNoticeRedoneMany.
+  ///
+  /// In en, this message translates to:
+  /// **'Redid {count} actions'**
+  String undoNoticeRedoneMany(int count);
 }
 
 class _AppLocalizationsDelegate

@@ -8,6 +8,7 @@ import 'package:frosthaven_assistant/services/network/communication.dart';
 import 'package:frosthaven_assistant/services/network/network.dart';
 import 'package:frosthaven_assistant_server/game_server.dart';
 
+import '../../Resource/action_handler.dart';
 import '../../Resource/game_event.dart';
 import '../../Resource/locale_utils.dart';
 import '../../Resource/settings.dart';
@@ -512,10 +513,29 @@ class Client {
         'Client Receive Data, index: ${envelope.index}, event:${event.runtimeType}',
       );
       _gameState.loadFromData(envelope.state);
-      // Set event before commandIndex fires so VLB callbacks see it.
-      _gameState.lastEvent.value = event;
+      // Keep the action names in step before commandIndex fires, so the
+      // undo/redo labels and action log read the right entries.
+      final List<String>? history = envelope.history;
+      UndoNotice? notice;
+      if (history != null) {
+        _gameState.replaceHistory(history); // on connect or resync
+      } else if (event is UndoEvent) {
+        notice = UndoNotice(UndoNoticeKind.undo, event.description);
+      } else if (event is RedoEvent) {
+        _gameState.recordReceivedRedo(envelope.index, event.description);
+        notice = UndoNotice(UndoNoticeKind.redo, event.description);
+      } else if (envelope.description.isNotEmpty) {
+        _gameState.recordReceivedAction(envelope.index, envelope.description);
+      }
+      // Set event before commandIndex fires so VLB callbacks see it. Undo and
+      // redo replay no animations, same as on the host.
+      _gameState.lastEvent.value =
+          event is UndoEvent || event is RedoEvent ? const NoEvent() : event;
       _gameState.commandIndex.value = envelope.index;
       _gameState.updateAllUI();
+      if (notice != null && notice.description.isNotEmpty) {
+        _gameState.undoNotice.value = notice;
+      }
       Future.delayed(
         const Duration(milliseconds: 100),
         () => _gameState.save(),

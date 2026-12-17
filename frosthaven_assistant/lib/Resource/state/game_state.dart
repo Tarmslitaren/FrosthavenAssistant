@@ -143,9 +143,17 @@ class GameState {
   Command getCurrent() => _actionHandler.getCurrent();
   void resetCommandHistory() => _actionHandler.resetCommandHistory();
   void clearLocalCommands() => _actionHandler.clearLocalCommands();
-  void insertReceivedDescription(int index, String description) =>
-      _actionHandler.insertReceivedDescription(index, description);
   void addSaveState(GameSaveState state) => _actionHandler.addSaveState(state);
+  void replaceHistory(List<String> descriptions) =>
+      _actionHandler.replaceHistory(descriptions);
+  void recordReceivedAction(int index, String description) =>
+      _actionHandler.recordReceivedAction(index, description);
+  void recordReceivedRedo(int index, String description) =>
+      _actionHandler.recordReceivedRedo(index, description);
+  void acceptClientAction(int index, String description) =>
+      _actionHandler.acceptClientAction(index, description);
+  bool get historySynced => _actionHandler.historySynced;
+  ValueNotifier<UndoNotice?> get undoNotice => _actionHandler.undoNotice;
 
   ValueNotifier<int> get commandIndex => _actionHandler.commandIndex;
   ValueNotifier<GameEvent> get lastEvent => _actionHandler.lastEvent;
