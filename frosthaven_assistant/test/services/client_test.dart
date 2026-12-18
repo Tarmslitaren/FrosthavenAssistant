@@ -135,11 +135,14 @@ void main() {
     late Client client;
     late MockSocket socket;
     late ValueNotifier<String> message;
+    late MockNetwork network;
+    var inBackground = false;
 
     setUp(() {
+      inBackground = false;
       connection = MockConnection();
       communication = MockCommunication();
-      final network = MockNetwork();
+      network = MockNetwork();
       settings = MockSettings();
       socket = MockSocket();
       message = ValueNotifier<String>('');
@@ -154,7 +157,7 @@ void main() {
       when(network.networkMessage).thenReturn(message);
       when(network.networkMessageIsError)
           .thenReturn(ValueNotifier<bool>(false));
-      when(network.appInBackground).thenReturn(false);
+      when(network.appInBackground).thenAnswer((_) => inBackground);
       when(socket.remoteAddress).thenReturn(InternetAddress('127.0.0.1'));
       when(socket.remotePort).thenReturn(4567);
       when(connection.connect(any, any)).thenAnswer((_) async => socket);
@@ -293,6 +296,26 @@ void main() {
         async.elapse(const Duration(minutes: 10));
         client.reconnecting.value.shouldBeFalse();
         message.value.shouldBe('Could not reconnect to server.');
+      });
+    });
+
+    test('retries pause while the app is in the background, and the return '
+        'to the foreground reconnects', () {
+      fakeAsync((async) {
+        client.connect(_address);
+        async.flushMicrotasks();
+        hostGoesAway();
+        currentOnDone()?.call();
+        async.elapse(const Duration(seconds: 5)); // a few attempts
+        clearInteractions(connection);
+
+        inBackground = true; // e.g. Android, where timers keep running
+        async.elapse(const Duration(minutes: 10));
+
+        verifyNever(connection.connect(any, any));
+        client.reconnecting.value.shouldBeFalse();
+        verify(network.clientDisconnectedWhileInBackground = true);
+        message.value.shouldNotBe('Could not reconnect to server.');
       });
     });
 

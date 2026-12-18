@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:frosthaven_assistant/Resource/settings.dart';
 import 'package:frosthaven_assistant/services/network/client.dart';
 
-import '../../Resource/app_constants.dart';
 import '../../Resource/ui_utils.dart';
 import '../../l10n/app_localizations.dart';
 import '../service_locator.dart';
@@ -76,6 +75,8 @@ class NetworkUI extends StatelessWidget {
 class ReconnectBanner extends StatelessWidget {
   const ReconnectBanner({super.key, this.client});
 
+  static const double _bannerFontSize = 22;
+
   // injected for testing
   final Client? client;
 
@@ -87,7 +88,12 @@ class ReconnectBanner extends StatelessWidget {
       builder: (context, reconnecting, _) {
         if (!reconnecting) return const SizedBox.shrink();
         final l10n = AppLocalizations.of(context)!;
-        return Positioned(
+        // One line, with text scaling capped: at large system text sizes a
+        // wrapping banner covered the game area and pushed its own close
+        // button off screen.
+        return MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 1.3,
+          child: Positioned(
           top: 8,
           left: 8,
           right: 8,
@@ -110,12 +116,15 @@ class ReconnectBanner extends StatelessWidget {
                     const SizedBox(width: 12),
                     Flexible(
                         child: Text(l10n.reconnectingToServer,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: toastTextStyle.copyWith(
+                                fontSize: _bannerFontSize,
                                 color: Colors.white))),
                     IconButton(
                       icon: const Icon(Icons.close, color: Colors.white),
                       tooltip: l10n.cancelConnect,
-                      iconSize: kFontSizeToast,
+                      iconSize: _bannerFontSize,
                       onPressed: client.stopReconnecting,
                     ),
                   ],
@@ -123,6 +132,7 @@ class ReconnectBanner extends StatelessWidget {
               ),
             ),
           ),
+        ),
         );
       },
     );

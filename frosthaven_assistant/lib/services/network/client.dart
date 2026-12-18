@@ -327,6 +327,13 @@ class Client {
         _stopAutoReconnect();
         return;
       }
+      if (_network.appInBackground) {
+        // Pause rather than retry (or give up) out of sight: the return to
+        // the foreground reconnects, starting a fresh round of retries.
+        _stopAutoReconnect();
+        _network.clientDisconnectedWhileInBackground = true;
+        return;
+      }
       debugPrint("reconnect attempt to $address");
       _attemptReconnect(address);
     });

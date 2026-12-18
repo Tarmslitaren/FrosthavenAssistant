@@ -40,7 +40,12 @@ class Connection {
       // live connection.
       return socket;
     } finally {
-      _pendingConnectionTask = null;
+      // Only if it is still ours: an overtaken attempt finishing late must
+      // not forget the newer attempt's task, or cancelling that one would
+      // do nothing until it timed out.
+      if (identical(_pendingConnectionTask, task)) {
+        _pendingConnectionTask = null;
+      }
     }
   }
 

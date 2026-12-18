@@ -139,6 +139,37 @@ void main() {
     await frames(tester);
   });
 
+  testWidgets('on a small phone with large text the banner stays one line '
+      'and its X stays reachable', (tester) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: const [Locale('en')],
+      builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: const TextScaler.linear(3)),
+          child: child!),
+      home: Scaffold(
+        body: Stack(children: [
+          const SizedBox.expand(),
+          ReconnectBanner(client: client),
+        ]),
+      ),
+    ));
+    client.reconnecting.value = true;
+    await tester.pump();
+
+    final banner = tester.getRect(find.ancestor(
+        of: find.text(bannerText), matching: find.byType(Material)).first);
+    expect(banner.height, lessThan(80), reason: 'one line, not a wall');
+    expect(banner.width, lessThanOrEqualTo(320));
+    await tester.tap(find.byIcon(Icons.close));
+    await tester.pump();
+    expect(client.isReconnecting, isFalse);
+  });
+
   testWidgets('the banner does not dismiss a game toast that is up',
       (tester) async {
     await pump(tester);
