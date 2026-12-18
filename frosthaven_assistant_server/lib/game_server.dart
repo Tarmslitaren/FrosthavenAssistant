@@ -13,6 +13,8 @@ class StateUpdateMessage {
   /// The host revision the client's action was made on ('b'); null from
   /// clients that don't send it.
   int? base;
+  /// The client's number for this action ('q'), echoed in a Mismatch.
+  int? seq;
 }
 
 abstract class GameServer {
@@ -93,6 +95,8 @@ abstract class GameServer {
       result.data = map['s'] as String;
       final Object? base = map['b'];
       if (base is int) result.base = base;
+      final Object? seq = map['q'];
+      if (seq is int) result.seq = seq;
       return result;
     } catch (_) {
       return null;

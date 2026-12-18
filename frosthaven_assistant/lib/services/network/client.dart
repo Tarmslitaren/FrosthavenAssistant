@@ -503,6 +503,14 @@ class Client {
   void _handleContent(String message) {
     if (message.startsWith("Mismatch:")) {
       message = message.substring("Mismatch:".length);
+      final int? answers = StateEnvelope.tryDecode(message)?.seq;
+      if (answers != null && answers < _gameState.lastSentSeq) {
+        // Answers an action this client has since followed with another,
+        // made on a newer game; that one gets its own answer. Applying this
+        // late resync would wipe the newer action from this screen.
+        debugPrint('ignoring resync for overtaken action $answers');
+        return;
+      }
       _setNetworkMessage(_l10n.stateMismatch);
     }
 
@@ -512,9 +520,11 @@ class Client {
       debugPrint(
         'Client Receive Data, index: ${envelope.index}, event:${event.runtimeType}',
       );
-      _gameState.loadFromData(envelope.state);
+      // The revision first: anything reacting to the new state below acts
+      // on this revision of the game.
       final int? revision = envelope.revision;
       if (revision != null) _gameState.hostRevision = revision;
+      _gameState.loadFromData(envelope.state);
       // Keep the action names in step before commandIndex fires, so the
       // undo/redo labels and action log read the right entries.
       final List<String>? history = envelope.history;

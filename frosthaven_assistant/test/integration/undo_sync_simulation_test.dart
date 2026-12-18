@@ -433,6 +433,30 @@ void main() {
     }
   });
 
+  test('a late resync does not wipe the player\'s newer action', () async {
+    for (var round = 0; round < 4; round++) {
+      final from = await clearBoard();
+      // Anna taps at the same moment as the host, so hers is refused; she
+      // taps again as soon as she sees the host's move, before the resync
+      // for her refused tap arrives. That second tap is fine and accepted.
+      var tappedAgain = false;
+      void onChange() {
+        if (!tappedAgain && anna.board.contains(Elements.light)) {
+          tappedAgain = true;
+          Timer.run(() => anna.act(Elements.air)); // as a tap would arrive
+        }
+      }
+
+      final light = anna.gameState.elementStateFor(Elements.light);
+      light.addListener(onChange);
+      host.act(Elements.light);
+      anna.act(Elements.fire);
+      await everyoneInStep();
+      light.removeListener(onChange);
+      expectBoardMatchesHistory(from);
+    }
+  });
+
   test('the game carries on normally afterwards', () async {
     host.act(Elements.dark);
     await everyoneInStep();

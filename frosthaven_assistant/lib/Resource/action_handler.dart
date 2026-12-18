@@ -76,6 +76,10 @@ class ActionHandler {
   /// do).
   int? hostRevision;
 
+  /// On a client: the number of the latest action sent to the host (see
+  /// [StateEnvelope.seq]).
+  int lastSentSeq = 0;
+
   /// Replaces the action names with the host's list (client, on connect or
   /// resync).
   void replaceHistory(List<String> descriptions) {
@@ -331,6 +335,7 @@ class ActionHandler {
         eventJson: eventJson,
         state: _gameState.toString(),
         base: hostRevision,
+        seq: ++lastSentSeq,
       ).encode());
     }
 

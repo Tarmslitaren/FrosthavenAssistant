@@ -157,6 +157,7 @@ class GameState {
   void bumpRevision() => _actionHandler.bumpRevision();
   int? get hostRevision => _actionHandler.hostRevision;
   set hostRevision(int? value) => _actionHandler.hostRevision = value;
+  int get lastSentSeq => _actionHandler.lastSentSeq;
   ValueNotifier<UndoNotice?> get undoNotice => _actionHandler.undoNotice;
 
   ValueNotifier<int> get commandIndex => _actionHandler.commandIndex;

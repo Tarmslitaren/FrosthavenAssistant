@@ -36,6 +36,12 @@ class StateEnvelope {
   /// that has since changed. Optional; older clients don't send it.
   final int? base;
 
+  /// Client to host: a number the client gives each action it sends, going
+  /// up. The host echoes it in a Mismatch, so the client can tell a resync
+  /// answering an earlier action (overtaken by a later one it has sent since,
+  /// which gets its own answer) from one answering its latest. Optional.
+  final int? seq;
+
   const StateEnvelope({
     required this.index,
     required this.description,
@@ -44,6 +50,7 @@ class StateEnvelope {
     this.history,
     this.revision,
     this.base,
+    this.seq,
   });
 
   /// Encodes this envelope as a JSON string ready to be wrapped in `S3nD:/[EOM]`.
@@ -55,6 +62,7 @@ class StateEnvelope {
         if (history != null) 'h': history,
         if (revision != null) 'v': revision,
         if (base != null) 'b': base,
+        if (seq != null) 'q': seq,
       });
 
   /// Attempts to decode [content] as a [StateEnvelope].
@@ -71,6 +79,7 @@ class StateEnvelope {
         history: (map['h'] as List<dynamic>?)?.cast<String>(),
         revision: map['v'] as int?,
         base: map['b'] as int?,
+        seq: map['q'] as int?,
       );
     } catch (_) {
       return null;

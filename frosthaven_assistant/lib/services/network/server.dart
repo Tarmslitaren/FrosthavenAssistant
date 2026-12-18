@@ -170,6 +170,7 @@ class Server extends GameServer {
             state: _currentState(),
             history: _gameState.commandDescriptions,
             revision: _gameState.revision,
+            seq: message.seq,
           ).encode()}",
           client);
       //ignore if same index from server
