@@ -493,6 +493,45 @@ void main() {
     }
   });
 
+  test('a redo with nothing to redo doesn\'t interrupt another player\'s taps',
+      () async {
+    for (final olderApp in [false, true]) {
+      await clearBoard();
+      anna.clearMessages();
+      anna.act(Elements.air); // her own taps aren't echoed back to her
+      await everyoneInStep();
+      if (olderApp) {
+        ben.gameState.hostRevision = null; // sends a plain "redo", as v1.14
+      }
+      ben.redo(); // nothing to redo
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      anna.act(Elements.light);
+      await everyoneInStep();
+      expectBoard({Elements.air, Elements.light});
+      expect(anna.messages,
+          isNot(contains('Your state was not up to date, try again.')),
+          reason: olderApp ? 'older app\'s redo' : 'newer app\'s redo');
+    }
+  });
+
+  test('a refused undo\'s resync doesn\'t wipe the player\'s next tap',
+      () async {
+    final from = await clearBoard();
+    host.act(Elements.fire);
+    await everyoneInStep();
+    // Anna asks for an undo on the game before the host's move (as if she
+    // pressed it just as the move arrived), then taps on the current game
+    // before the refusal reaches her.
+    final int current = anna.gameState.hostRevision!;
+    anna.gameState.hostRevision = current - 1;
+    anna.undo();
+    anna.gameState.hostRevision = current;
+    anna.act(Elements.air);
+    await everyoneInStep();
+    expectBoardMatchesHistory(from);
+    expectBoard({Elements.fire, Elements.air});
+  });
+
   test('the game carries on normally afterwards', () async {
     host.act(Elements.dark);
     await everyoneInStep();

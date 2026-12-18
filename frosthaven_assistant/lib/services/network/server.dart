@@ -174,6 +174,7 @@ class Server extends GameServer {
   }
 
   static final RegExp _requestRevision = RegExp(r' v:(\d+)');
+  static final RegExp _requestSeq = RegExp(r' q:(\d+)');
 
   @override
   void processMessages(String message, Socket client) {
@@ -183,19 +184,28 @@ class Server extends GameServer {
       // instead of the one the player saw; refuse it and resync them.
       final String? rev = _requestRevision.firstMatch(message)?.group(1);
       final int? base = rev == null ? null : int.parse(rev);
+      final String? seq = _requestSeq.firstMatch(message)?.group(1);
       if (!_madeOnCurrentGame(base, client)) {
         log('Refusing out-of-date $message');
-        _sendResync(client);
+        // Echo the player's action number, so a later action of theirs that
+        // the host accepted isn't wiped by this resync (see seq).
+        _sendResync(client, seq: seq == null ? null : int.parse(seq));
         return;
       }
-      // Like an action, part of this player's run: undoing several steps
-      // (the action log's roll-back) sends them all on the same game.
-      if (base == null || base == _gameState.revision) {
-        _chainAuthor = client;
-        _chainBase = base;
-      }
+      final int before = _gameState.revision;
+      final bool startsRun = base == null || base == before;
       super.processMessages(message, client);
-      _chainRevision = _gameState.revision;
+      // Like an action, part of this player's run (undoing several steps
+      // from the action log sends them all on the same game). Only if it
+      // changed something: a redo with nothing to redo, say, mustn't take
+      // the run from the player who is tapping.
+      if (_gameState.revision != before) {
+        if (startsRun) {
+          _chainAuthor = client;
+          _chainBase = base;
+        }
+        _chainRevision = _gameState.revision;
+      }
       return;
     }
     super.processMessages(message, client);

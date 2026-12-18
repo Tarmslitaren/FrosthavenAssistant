@@ -81,11 +81,12 @@ class ActionHandler {
   int lastSentSeq = 0;
 
   /// An undo/redo request to the host, saying which game it was asked on
-  /// when the host sends revisions. Older hosts match on the "undo"/"redo"
-  /// prefix and ignore the rest.
+  /// when the host sends revisions, and this client's latest action number
+  /// (echoed if refused, see [StateEnvelope.seq]). Older hosts match on the
+  /// "undo"/"redo" prefix and ignore the rest.
   String _request(String kind) {
     final int? rev = hostRevision;
-    return rev == null ? kind : '$kind v:$rev';
+    return rev == null ? kind : '$kind v:$rev q:$lastSentSeq';
   }
 
   /// Replaces the action names with the host's list (client, on connect or
