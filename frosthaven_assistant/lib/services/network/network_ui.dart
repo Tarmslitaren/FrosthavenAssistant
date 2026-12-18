@@ -24,10 +24,7 @@ class NetworkUI extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _ReconnectBanner(
-      client: _client,
-      child: _buildMessageToasts(),
-    );
+    return _buildMessageToasts();
   }
 
   Widget _buildMessageToasts() {
@@ -67,100 +64,67 @@ class NetworkUI extends StatelessWidget {
   }
 }
 
-/// Shows a banner for as long as the client is reconnecting on its own after
-/// losing its host. The close button stops the retries; the banner also goes
-/// away by itself when the reconnect succeeds or finally gives up.
-class _ReconnectBanner extends StatefulWidget {
-  const _ReconnectBanner({required this.client, required this.child});
+/// Shows a banner at the top of the game area for as long as the client is
+/// reconnecting on its own after losing its host. The close button stops the
+/// retries; the banner also goes away by itself when the reconnect succeeds
+/// or finally gives up. Place it in a [Stack].
+///
+/// It is a plain widget driven by [Client.reconnecting], not a snackbar:
+/// other code clears and queues snackbars (toasts, error messages), which
+/// hid it, dropped it from the queue for good, or put toasts over its close
+/// button.
+class ReconnectBanner extends StatelessWidget {
+  const ReconnectBanner({super.key, this.client});
 
-  final Client client;
-  final Widget child;
-
-  @override
-  State<_ReconnectBanner> createState() => _ReconnectBannerState();
-}
-
-class _ReconnectBannerState extends State<_ReconnectBanner> {
-  ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? _banner;
-  // False while the banner waits behind another toast. A queued snackbar
-  // can't be closed, so it closes itself on appearing if no longer needed.
-  bool _bannerShowing = false;
+  // injected for testing
+  final Client? client;
 
   @override
-  void initState() {
-    super.initState();
-    widget.client.reconnecting.addListener(_update);
-    if (widget.client.isReconnecting) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _update());
-    }
-  }
-
-  @override
-  void dispose() {
-    widget.client.reconnecting.removeListener(_update);
-    super.dispose();
-  }
-
-  void _update() {
-    if (!mounted) return;
-    if (widget.client.isReconnecting) {
-      _show();
-    } else if (_bannerShowing) {
-      _banner?.close();
-    }
-  }
-
-  void _show() {
-    if (_banner != null) return;
-    final messenger = ScaffoldMessenger.of(context);
-    final l10n = AppLocalizations.of(context)!;
-    // Queued, not shown over a toast already up: clearing it would dismiss
-    // e.g. a scenario rule note for good. The banner follows once it closes.
-    late final ScaffoldFeatureController<SnackBar, SnackBarClosedReason>
-        banner;
-    banner = messenger.showSnackBar(SnackBar(
-      onVisible: () {
-        _bannerShowing = true;
-        if (!widget.client.isReconnecting) banner.close(); // done meanwhile
+  Widget build(BuildContext context) {
+    final Client client = this.client ?? getIt<Client>();
+    return ValueListenableBuilder<bool>(
+      valueListenable: client.reconnecting,
+      builder: (context, reconnecting, _) {
+        if (!reconnecting) return const SizedBox.shrink();
+        final l10n = AppLocalizations.of(context)!;
+        return Positioned(
+          top: 8,
+          left: 8,
+          right: 8,
+          child: Center(
+            child: Material(
+              color: Colors.orange.shade800,
+              elevation: 6,
+              borderRadius: BorderRadius.circular(8),
+              child: Padding(
+                padding: const EdgeInsets.only(left: 16, right: 4),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                          strokeWidth: 2, color: Colors.white),
+                    ),
+                    const SizedBox(width: 12),
+                    Flexible(
+                        child: Text(l10n.reconnectingToServer,
+                            style: toastTextStyle.copyWith(
+                                color: Colors.white))),
+                    IconButton(
+                      icon: const Icon(Icons.close, color: Colors.white),
+                      tooltip: l10n.cancelConnect,
+                      iconSize: kFontSizeToast,
+                      onPressed: client.stopReconnecting,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
       },
-      duration: const Duration(days: 1),
-      // Only the close button stops reconnecting, not a stray swipe.
-      dismissDirection: DismissDirection.none,
-      backgroundColor: Colors.orange.shade800,
-      content: Row(
-        children: [
-          const SizedBox(
-            width: 20,
-            height: 20,
-            child: CircularProgressIndicator(
-                strokeWidth: 2, color: Colors.white),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-              child: Text(l10n.reconnectingToServer, style: toastTextStyle)),
-          IconButton(
-            icon: const Icon(Icons.close, color: Colors.white),
-            tooltip: l10n.cancelConnect,
-            iconSize: kFontSizeToast,
-            onPressed: widget.client.stopReconnecting,
-          ),
-        ],
-      ),
-    ));
-    _banner = banner;
-    banner.closed.then((_) {
-      if (!identical(_banner, banner)) return;
-      _banner = null;
-      _bannerShowing = false;
-      // Other code clears every snackbar (the toast notifier on a rebuild,
-      // e.g. on resume, or an error toast). If retries are still running,
-      // put the banner, and its close button, straight back.
-      if (mounted && widget.client.isReconnecting) {
-        WidgetsBinding.instance.addPostFrameCallback((_) => _update());
-      }
-    });
+    );
   }
-
-  @override
-  Widget build(BuildContext context) => widget.child;
 }

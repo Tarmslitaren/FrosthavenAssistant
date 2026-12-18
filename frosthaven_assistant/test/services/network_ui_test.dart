@@ -43,61 +43,59 @@ void main() {
     }
   }
 
+  // As in the app: the toast notifier, the network messages and the banner
+  // all live in the game area's Stack.
   Future<void> pump(WidgetTester tester) => tester.pumpWidget(MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: const [Locale('en')],
         home: Scaffold(
-          body: NetworkUI(client: client, network: network, settings: settings),
+          body: Stack(children: [
+            const SizedBox.expand(), // the game list fills the area in the app
+            ToastNotifier(gameState: gameState),
+            NetworkUI(client: client, network: network, settings: settings),
+            ReconnectBanner(client: client),
+          ]),
         ),
-      ));
+      )).then((_) => frames(tester));
+
+  const bannerText = 'Lost connection to server. Reconnecting…';
+
+  ScaffoldMessengerState messenger(WidgetTester tester) =>
+      tester.state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger));
 
   testWidgets('banner shows while reconnecting and hides when done',
       (tester) async {
     await pump(tester);
-    expect(find.text('Lost connection to server. Reconnecting…'), findsNothing);
+    expect(find.text(bannerText), findsNothing);
 
     client.reconnecting.value = true;
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
-    expect(find.text('Lost connection to server. Reconnecting…'), findsOneWidget);
+    expect(find.text(bannerText), findsOneWidget);
 
     client.reconnecting.value = false;
     await tester.pump();
-    await tester.pump(const Duration(seconds: 1));
-    expect(find.text('Lost connection to server. Reconnecting…'), findsNothing);
+    expect(find.text(bannerText), findsNothing);
+    await frames(tester);
   });
 
   testWidgets('the X on the banner stops reconnecting', (tester) async {
     await pump(tester);
     client.reconnecting.value = true;
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
 
     await tester.tap(find.byIcon(Icons.close));
     await tester.pump();
-    await tester.pump(const Duration(seconds: 1));
 
     expect(client.isReconnecting, isFalse);
-    expect(find.text('Lost connection to server. Reconnecting…'), findsNothing);
+    expect(find.text(bannerText), findsNothing);
+    await frames(tester);
   });
 
-  testWidgets('banner comes back if other code clears the snackbars',
+  testWidgets('clearing toasts (as on every resume) leaves the banner up',
       (tester) async {
-    // The toast notifier clears all snackbars when it rebuilds, as it does
-    // when the app returns to the foreground (rebuildAllChildren).
-    await tester.pumpWidget(MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: const [Locale('en')],
-      home: Scaffold(
-        body: Stack(children: [
-          ToastNotifier(gameState: gameState),
-          NetworkUI(client: client, network: network, settings: settings),
-        ]),
-      ),
-    ));
+    await pump(tester);
     client.reconnecting.value = true;
     await frames(tester);
-    expect(find.text('Lost connection to server. Reconnecting…'), findsOneWidget);
 
     void rebuild(Element e) {
       e.markNeedsBuild();
@@ -105,49 +103,45 @@ void main() {
     }
 
     tester.element(find.byType(Scaffold)).visitChildren(rebuild);
-    await tester.pump();
+    messenger(tester).clearSnackBars();
     await frames(tester);
 
-    expect(client.isReconnecting, isTrue);
-    expect(find.text('Lost connection to server. Reconnecting…'), findsOneWidget);
-    expect(find.byIcon(Icons.close), findsOneWidget,
-        reason: 'the way to stop retrying must not disappear');
+    expect(find.text(bannerText), findsOneWidget);
+    expect(find.byIcon(Icons.close), findsOneWidget);
   });
 
-  testWidgets('a toast shown over the banner is followed by it again',
+  testWidgets('a sticky error toast neither hides the banner nor its X',
       (tester) async {
     await pump(tester);
+    // A drop with a socket error: sticky error toast, then retrying.
+    messenger(tester).showSnackBar(const SnackBar(
+        content: Text('Client error'), duration: Duration(days: 1)));
+    client.reconnecting.value = true;
+    await frames(tester);
+    expect(find.text('Client error'), findsOneWidget);
+    expect(find.text(bannerText), findsOneWidget);
+
+    // Another error, a resume: toasts cleared and shown again.
+    messenger(tester).clearSnackBars();
+    messenger(tester).showSnackBar(const SnackBar(
+        content: Text('Client error 2'), duration: Duration(days: 1)));
+    await frames(tester);
+    expect(find.text(bannerText), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.close));
+    await tester.pump();
+    expect(client.isReconnecting, isFalse);
+
+    // And it still comes back on the next drop.
     client.reconnecting.value = true;
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
-
-    // e.g. "Client error: Connection reset by peer" arriving afterwards.
-    final messenger = tester.state<ScaffoldMessengerState>(
-        find.byType(ScaffoldMessenger));
-    messenger.clearSnackBars();
-    messenger.showSnackBar(const SnackBar(
-        content: Text('Client error'), duration: Duration(seconds: 2)));
+    expect(find.text(bannerText), findsOneWidget);
     await frames(tester);
-    expect(find.text('Client error'), findsOneWidget,
-        reason: 'the error is shown, not wiped by the banner');
-
-    await frames(tester); // the error's time is up
-    await frames(tester);
-    expect(find.text('Lost connection to server. Reconnecting…'), findsOneWidget);
   });
 
   testWidgets('the banner does not dismiss a game toast that is up',
       (tester) async {
-    await tester.pumpWidget(MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: const [Locale('en')],
-      home: Scaffold(
-        body: Stack(children: [
-          ToastNotifier(gameState: gameState),
-          NetworkUI(client: client, network: network, settings: settings),
-        ]),
-      ),
-    ));
+    await pump(tester);
     // As a scenario's special rules or a round note would show it.
     (gameState.toastMessage as ValueNotifier<String>).value = 'RULE NOTE';
     await frames(tester);
@@ -155,11 +149,11 @@ void main() {
 
     client.reconnecting.value = true;
     await frames(tester);
+    expect(find.text(bannerText), findsOneWidget);
     client.reconnecting.value = false;
     await frames(tester);
 
-    expect(gameState.toastMessage.value, 'RULE NOTE',
-        reason: 'the scenario note must not be dismissed for good');
+    expect(gameState.toastMessage.value, 'RULE NOTE');
     expect(find.text('RULE NOTE'), findsOneWidget);
   });
 }
