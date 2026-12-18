@@ -233,6 +233,8 @@
     }
   },
   "lostConnectionToServer": "Verbindung zum Server verloren",
+  "reconnectingToServer": "Verbindung zum Server verloren. Verbinde erneut…",
+  "reconnectFailed": "Erneute Verbindung zum Server fehlgeschlagen.",
   "stateMismatch": "Dein Spielstand war nicht aktuell, bitte erneut versuchen.",
   "serverUnresponsive": "Server antwortet nicht. Client getrennt.",
   "clientDisconnected": "Client getrennt",
@@ -497,5 +499,9 @@
   "cmdDontUseFhPerks": "{character} verwendet keine Frosthaven-Vorteile",
   "@cmdDontUseFhPerks": { "placeholders": { "character": { "type": "String" } } },
   "cmdRemoveNoCharacters": "Keine Charaktere entfernt",
-  "cmdRemoveNoMonsters": "Keine Monster entfernt"
+  "cmdRemoveNoMonsters": "Keine Monster entfernt",
+  "undoNoticeUndone": "Rückgängig gemacht: {description}",
+  "undoNoticeRedone": "Wiederholt: {description}",
+  "undoNoticeUndoneMany": "{count} Aktionen rückgängig gemacht",
+  "undoNoticeRedoneMany": "{count} Aktionen wiederholt"
 }

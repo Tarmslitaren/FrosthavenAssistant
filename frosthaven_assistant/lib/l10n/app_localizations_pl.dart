@@ -510,6 +510,13 @@ class AppLocalizationsPl extends AppLocalizations {
   String get lostConnectionToServer => 'Utracono połączenie z serwerem';
 
   @override
+  String get reconnectingToServer =>
+      'Utracono połączenie z serwerem. Ponowne łączenie…';
+
+  @override
+  String get reconnectFailed => 'Nie udało się ponownie połączyć z serwerem.';
+
+  @override
   String get stateMismatch => 'Twój stan był nieaktualny, spróbuj ponownie.';
 
   @override
@@ -1161,4 +1168,24 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get cmdRemoveNoMonsters => 'Nie usunięto potworów';
+
+  @override
+  String undoNoticeUndone(String description) {
+    return 'Cofnięto: $description';
+  }
+
+  @override
+  String undoNoticeRedone(String description) {
+    return 'Ponowiono: $description';
+  }
+
+  @override
+  String undoNoticeUndoneMany(int count) {
+    return 'Cofnięte akcje: $count';
+  }
+
+  @override
+  String undoNoticeRedoneMany(int count) {
+    return 'Ponowione akcje: $count';
+  }
 }

@@ -20,11 +20,37 @@ class StateEnvelope {
   final String eventJson;
   final String state;
 
+  /// The full list of action names, oldest first, when the sender includes
+  /// it (on connect and on resync). Lets a client show named undo/redo and
+  /// the action log. Older senders omit it and older receivers ignore it.
+  final List<String>? history;
+
+  /// Host to client: the host's revision of the game after this message. It
+  /// goes up on every change (action, undo, redo), so unlike [index] it tells
+  /// an undo followed by a new action apart from the state before them.
+  /// Optional; older hosts don't send it.
+  final int? revision;
+
+  /// Client to host: the last [revision] this client received, i.e. the game
+  /// its action was made on. Lets the host refuse an action made on a game
+  /// that has since changed. Optional; older clients don't send it.
+  final int? base;
+
+  /// Client to host: a number the client gives each action it sends, going
+  /// up. The host echoes it in a Mismatch, so the client can tell a resync
+  /// answering an earlier action (overtaken by a later one it has sent since,
+  /// which gets its own answer) from one answering its latest. Optional.
+  final int? seq;
+
   const StateEnvelope({
     required this.index,
     required this.description,
     required this.eventJson,
     required this.state,
+    this.history,
+    this.revision,
+    this.base,
+    this.seq,
   });
 
   /// Encodes this envelope as a JSON string ready to be wrapped in `S3nD:/[EOM]`.
@@ -33,6 +59,10 @@ class StateEnvelope {
         'd': description,
         'e': jsonDecode(eventJson),
         's': state,
+        if (history != null) 'h': history,
+        if (revision != null) 'v': revision,
+        if (base != null) 'b': base,
+        if (seq != null) 'q': seq,
       });
 
   /// Attempts to decode [content] as a [StateEnvelope].
@@ -46,6 +76,10 @@ class StateEnvelope {
         description: map['d'] as String,
         eventJson: jsonEncode(map['e'] as Object),
         state: map['s'] as String,
+        history: (map['h'] as List<dynamic>?)?.cast<String>(),
+        revision: map['v'] as int?,
+        base: map['b'] as int?,
+        seq: map['q'] as int?,
       );
     } catch (_) {
       return null;

@@ -152,6 +152,8 @@
   "clientError": "Error de cliente: {error}",
   "clientListenError": "Error de escucha de cliente: {error}",
   "lostConnectionToServer": "Conexión con el servidor perdida",
+  "reconnectingToServer": "Conexión con el servidor perdida. Reconectando…",
+  "reconnectFailed": "No se pudo reconectar con el servidor.",
   "stateMismatch": "Tu estado no estaba actualizado, inténtalo de nuevo.",
   "serverUnresponsive": "Servidor sin respuesta. Cliente desconectado.",
   "clientDisconnected": "cliente desconectado",
@@ -318,5 +320,9 @@
   "cmdUseFhPerks": "{character} usar ventajas Frosthaven",
   "cmdDontUseFhPerks": "{character} no usar ventajas Frosthaven",
   "cmdRemoveNoCharacters": "Sin personajes retirados",
-  "cmdRemoveNoMonsters": "Sin monstruos retirados"
+  "cmdRemoveNoMonsters": "Sin monstruos retirados",
+  "undoNoticeUndone": "Deshecho: {description}",
+  "undoNoticeRedone": "Rehecho: {description}",
+  "undoNoticeUndoneMany": "Se deshicieron {count} acciones",
+  "undoNoticeRedoneMany": "Se rehicieron {count} acciones"
 }

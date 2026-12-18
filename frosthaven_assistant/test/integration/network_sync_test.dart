@@ -7,6 +7,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frosthaven_assistant/Resource/commands/set_level_command.dart';
 import 'package:frosthaven_assistant/Resource/game_data.dart';
+import 'package:frosthaven_assistant/Resource/game_event.dart';
 import 'package:frosthaven_assistant/Resource/settings.dart';
 import 'package:frosthaven_assistant/Resource/state/game_state.dart';
 import 'package:frosthaven_assistant/services/network/communication.dart';
@@ -410,6 +411,245 @@ void main() {
       expect(forwarded!.index, equals(mismatch.index + 1),
           reason: 'Server should have accepted the retried action at the '
               'correct index');
+    });
+  });
+
+  // ── Host returning from background (iOS) ─────────────────────────────────────
+
+  group('reopenListener', () {
+    test(
+        'after iOS reclaims the listener, reopening lets clients in again '
+        'without dropping anyone or losing history', () async {
+      final existing = await WireClient.connect('127.0.0.1', _serverPort);
+      addTearDown(existing.close);
+      await existing.doInit();
+      _serverGameState.action(SetLevelCommand(2, null));
+      await existing.receive(); // the pushed state
+      final indexBefore = _serverGameState.commandIndex.value;
+
+      // Simulate iOS reclaiming the suspended app's listening socket.
+      await _testServer.serverSocket!.close();
+      await expectLater(
+        Socket.connect('127.0.0.1', _serverPort,
+            timeout: const Duration(seconds: 1)),
+        throwsA(isA<SocketException>()),
+        reason: 'nobody can join while the listener is gone',
+      );
+
+      // The app comes back to the foreground.
+      await _testServer.reopenListener();
+
+      // New clients can join again, on the same port...
+      final joining = await WireClient.connect('127.0.0.1', _serverPort);
+      addTearDown(joining.close);
+      final init = await joining.doInit();
+
+      // ...the game and its undo history are untouched...
+      expect(_serverGameState.commandIndex.value, indexBefore);
+      expect(init.index, indexBefore);
+      expect(init.state, contains('"level":2'));
+
+      // ...and the client that never left is still connected and in sync.
+      _serverGameState.action(SetLevelCommand(4, null));
+      final pushed = StateEnvelope.tryDecode(await existing.receive());
+      expect(pushed!.state, contains('"level":4'));
+    });
+
+    test('reopening a healthy listener is harmless', () async {
+      await _testServer.reopenListener();
+      final client = await WireClient.connect('127.0.0.1', _serverPort);
+      addTearDown(client.close);
+      final init = await client.doInit();
+      expect(init.state, isNotEmpty);
+    });
+  });
+
+  // ── Undo / redo sync ─────────────────────────────────────────────────────────
+
+  group('undo and redo', () {
+    test('after a host undo, clients are told the host\'s new position',
+        () async {
+      final client = await WireClient.connect('127.0.0.1', _serverPort);
+      addTearDown(client.close);
+      await client.doInit();
+      _serverGameState.action(SetLevelCommand(2, null));
+      await client.receive();
+      _serverGameState.action(SetLevelCommand(3, null));
+      await client.receive();
+
+      _serverGameState.undo();
+      final pushed = StateEnvelope.tryDecode(await client.receive())!;
+
+      expect(pushed.state, contains('"level":2'));
+      expect(pushed.index, _serverGameState.commandIndex.value,
+          reason: 'the client sets its position from this index');
+    });
+
+    test('undo and redo are named, so clients can show what happened',
+        () async {
+      final client = await WireClient.connect('127.0.0.1', _serverPort);
+      addTearDown(client.close);
+      await client.doInit();
+      _serverGameState.action(SetLevelCommand(2, null));
+      final applied = StateEnvelope.tryDecode(await client.receive())!;
+
+      _serverGameState.undo();
+      final undone = StateEnvelope.tryDecode(await client.receive())!;
+      _serverGameState.redo();
+      final redone = StateEnvelope.tryDecode(await client.receive())!;
+
+      final undoEvent = GameEvent.fromJsonString(undone.eventJson);
+      final redoEvent = GameEvent.fromJsonString(redone.eventJson);
+      expect(undoEvent, isA<UndoEvent>());
+      expect((undoEvent as UndoEvent).description, applied.description);
+      expect(redoEvent, isA<RedoEvent>());
+      expect((redoEvent as RedoEvent).description, applied.description);
+    });
+
+    test('a joining client receives the host\'s full list of action names',
+        () async {
+      _serverGameState.action(SetLevelCommand(2, null));
+      _serverGameState.action(SetLevelCommand(3, null));
+      _serverGameState.undo(); // the second stays redoable
+
+      final client = await WireClient.connect('127.0.0.1', _serverPort);
+      addTearDown(client.close);
+      final init = await client.doInit();
+
+      expect(init.history, _serverGameState.commandDescriptions);
+      expect(init.history, hasLength(2));
+      expect(init.index, 0);
+    });
+
+    test('a client action after a host undo replaces the undone action',
+        () async {
+      final client = await WireClient.connect('127.0.0.1', _serverPort);
+      addTearDown(client.close);
+      await client.doInit();
+      _serverGameState.action(SetLevelCommand(2, null));
+      await client.receive();
+      _serverGameState.action(SetLevelCommand(3, null));
+      await client.receive();
+      _serverGameState.undo(); // back to level 2, at position 0
+      final afterUndo = StateEnvelope.tryDecode(await client.receive())!;
+      expect(afterUndo.index, 0);
+
+      // The client acts next, at position 1, from the level-2 state.
+      client.send(StateEnvelope(
+        index: afterUndo.index + 1,
+        description: 'ClientAction',
+        eventJson: '{"type":"none"}',
+        state: afterUndo.state,
+      ).encode());
+      for (var i = 0;
+          i < 100 && _serverGameState.commandIndex.value != 1;
+          i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+
+      expect(_serverGameState.commandIndex.value, 1);
+      expect(_serverGameState.commandDescriptions, hasLength(2),
+          reason: 'the undone action must be gone, not pushed after it');
+      expect(_serverGameState.commandDescriptions[1], 'ClientAction');
+
+      // Undoing the client's action on the host restores level 2.
+      _serverGameState.undo();
+      expect(_serverGameState.level.value, 2);
+    });
+
+    test('an undo asked before another player\'s action landed is refused, '
+        'not applied to that action', () async {
+      final client = await WireClient.connect('127.0.0.1', _serverPort);
+      addTearDown(client.close);
+      await client.doInit();
+      _serverGameState.action(SetLevelCommand(2, null));
+      final seen = StateEnvelope.tryDecode(await client.receive())!;
+      expect(seen.revision, isNotNull);
+
+      // Another player's action lands; this player's undo was asked on the
+      // game before it.
+      _serverGameState.action(SetLevelCommand(3, null));
+      await client.receive();
+      final int before = _serverGameState.commandIndex.value;
+      client.send('undo v:${seen.revision}');
+      final reply = await client.receive();
+
+      expect(reply, startsWith('Mismatch:'));
+      expect(_serverGameState.commandIndex.value, before,
+          reason: 'the other player\'s action must not be undone');
+      expect(_serverGameState.level.value, 3);
+
+      // Asked on the current game, it goes through.
+      final current = StateEnvelope.tryDecode(reply.substring(9))!;
+      client.send('undo v:${current.revision}');
+      final undone = StateEnvelope.tryDecode(await client.receive())!;
+      expect(undone.index, before - 1);
+      expect(_serverGameState.level.value, 2);
+    });
+
+    test('a plain undo from an older client still works', () async {
+      final client = await WireClient.connect('127.0.0.1', _serverPort);
+      addTearDown(client.close);
+      await client.doInit();
+      _serverGameState.action(SetLevelCommand(4, null));
+      await client.receive();
+      final int before = _serverGameState.commandIndex.value;
+      client.send('undo');
+      await client.receive();
+      expect(_serverGameState.commandIndex.value, before - 1);
+    });
+
+    test('an action based on a position the host has since undone is '
+        'refused, and the player resynced', () async {
+      final client = await WireClient.connect('127.0.0.1', _serverPort);
+      addTearDown(client.close);
+      await client.doInit();
+      _serverGameState.action(SetLevelCommand(2, null));
+      await client.receive();
+      _serverGameState.action(SetLevelCommand(3, null));
+      final atLevel3 = StateEnvelope.tryDecode(await client.receive())!;
+
+      // Another player's undo reaches the host first...
+      _serverGameState.undo();
+      await client.receive();
+      expect(_serverGameState.commandIndex.value, 0);
+
+      // ...then this player's action, built on the pre-undo position.
+      client.send(StateEnvelope(
+        index: atLevel3.index + 1,
+        description: 'StaleAction',
+        eventJson: '{"type":"none"}',
+        state: atLevel3.state,
+      ).encode());
+      final reply = await client.receive();
+
+      expect(reply, startsWith('Mismatch:'),
+          reason: 'the player gets the host\'s current game back');
+      final resync = StateEnvelope.tryDecode(reply.substring(9))!;
+      expect(resync.index, 0);
+      expect(resync.history, _serverGameState.commandDescriptions);
+      expect(_serverGameState.commandIndex.value, 0,
+          reason: 'the undo must not be silently re-applied');
+      expect(_serverGameState.level.value, 2);
+      expect(_serverGameState.commandDescriptions,
+          isNot(contains('StaleAction')));
+    });
+
+    test('after a host redo, clients are told the host\'s new position',
+        () async {
+      final client = await WireClient.connect('127.0.0.1', _serverPort);
+      addTearDown(client.close);
+      await client.doInit();
+      _serverGameState.action(SetLevelCommand(2, null));
+      await client.receive();
+      _serverGameState.undo();
+      await client.receive();
+
+      _serverGameState.redo();
+      final pushed = StateEnvelope.tryDecode(await client.receive())!;
+
+      expect(pushed.state, contains('"level":2'));
+      expect(pushed.index, _serverGameState.commandIndex.value);
     });
   });
 }

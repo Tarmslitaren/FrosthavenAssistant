@@ -505,6 +505,13 @@ class AppLocalizationsTh extends AppLocalizations {
   String get lostConnectionToServer => 'ขาดการเชื่อมต่อกับเซิร์ฟเวอร์';
 
   @override
+  String get reconnectingToServer =>
+      'ขาดการเชื่อมต่อกับเซิร์ฟเวอร์ กำลังเชื่อมต่อใหม่…';
+
+  @override
+  String get reconnectFailed => 'ไม่สามารถเชื่อมต่อกับเซิร์ฟเวอร์ใหม่ได้';
+
+  @override
   String get stateMismatch => 'สถานะของคุณไม่ทันสมัย กรุณาลองใหม่';
 
   @override
@@ -1156,4 +1163,24 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get cmdRemoveNoMonsters => 'ไม่ได้นำมอนสเตอร์ออก';
+
+  @override
+  String undoNoticeUndone(String description) {
+    return 'ยกเลิกแล้ว: $description';
+  }
+
+  @override
+  String undoNoticeRedone(String description) {
+    return 'ทำซ้ำแล้ว: $description';
+  }
+
+  @override
+  String undoNoticeUndoneMany(int count) {
+    return 'ยกเลิก $count การกระทำ';
+  }
+
+  @override
+  String undoNoticeRedoneMany(int count) {
+    return 'ทำซ้ำ $count การกระทำ';
+  }
 }
