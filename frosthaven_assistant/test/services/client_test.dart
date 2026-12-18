@@ -355,6 +355,19 @@ void main() {
       });
     });
 
+    test('a device that has since started hosting doesn\'t look for its '
+        'old host on resume', () {
+      fakeAsync((async) {
+        // Left over from playing: reconnect-on-startup is still set.
+        settings.server.value = true;
+        client.verifyConnectionAfterResume(_address);
+        client.reconnect(_address);
+        async.elapse(const Duration(seconds: 20));
+        client.reconnecting.value.shouldBeFalse();
+        verifyNever(connection.connect(any, any));
+      });
+    });
+
     test('gives up after five minutes with a retry-able error', () {
       fakeAsync((async) {
         client.connect(_address);

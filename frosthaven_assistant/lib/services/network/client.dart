@@ -95,7 +95,10 @@ class Client {
   /// Connects to [address], and if that fails keeps retrying in the
   /// background with backoff. Used when the app itself decides to reconnect
   /// (on resume or startup), not for user-initiated connects.
-  Future<void> reconnect(String address) {
+  Future<void> reconnect(String address) async {
+    // A device that has since become a host isn't looking for one. (Its
+    // "reconnect on startup" setting can be left over from playing.)
+    if (_settings.server.value) return;
     _stopAutoReconnect();
     reconnecting.value = true;
     return _attemptReconnect(address);
@@ -239,6 +242,7 @@ class Client {
   /// take the new one down with it. Instead, probe with a ping and reconnect
   /// only if the connection is gone or the server stays silent.
   void verifyConnectionAfterResume(String address) {
+    if (_settings.server.value) return; // hosting, not looking for a host
     final ClientState state = _settings.client.value;
     if (state == ClientState.connecting) {
       return;
