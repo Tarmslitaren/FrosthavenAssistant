@@ -97,8 +97,7 @@ class Server extends GameServer {
   int? _chainBase;
   int _chainRevision = -1;
 
-  bool _madeOnCurrentGame(StateUpdateMessage message, Socket client) {
-    final int? base = message.base;
+  bool _madeOnCurrentGame(int? base, Socket client) {
     if (base == null) return true; // older client: the index check only
     if (base == _gameState.revision) return true;
     return identical(client, _chainAuthor) &&
@@ -109,21 +108,12 @@ class Server extends GameServer {
   @override
   void updateStateFromMessage(StateUpdateMessage message, Socket client) {
     if (message.index > _gameState.commandDescriptions.length) {
-      //invalid: index too high. send correction to clients
-      String commandDescription = "";
-      if (_gameState.commandDescriptions.isNotEmpty) {
-        commandDescription = _gameState.commandDescriptions.last;
-      }
-      send(StateEnvelope(
-        index: _gameState.commandIndex.value,
-        description: commandDescription,
-        eventJson: _noEventJson,
-        state: _currentState(),
-        history: _gameState.commandDescriptions,
-            revision: _gameState.revision,
-      ).encode());
+      // Invalid: index too high. Resync the player who sent it, telling
+      // them it was refused. (This used to broadcast a correction to every
+      // device without telling the sender anything; the others are fine.)
+      _sendResync(client, seq: message.seq);
     } else if (message.index == _gameState.commandIndex.value + 1 &&
-        _madeOnCurrentGame(message, client)) {
+        _madeOnCurrentGame(message.base, client)) {
       // Only the very next action, made on the game as it is now, is
       // accepted. Anything else (sent while another player's action or undo
       // was on its way, or following one of this player's own refused
@@ -157,24 +147,58 @@ class Server extends GameServer {
     } else {
       log('Got out-of-turn index, resyncing that client: received index: ${message.indexString} current index ${_gameState.commandIndex.value}');
 
-      //overwrite client state with current server state.
-      final idx = _gameState.commandIndex.value;
-      final mismatchDesc = (idx >= 0 && idx < _gameState.commandDescriptions.length)
-          ? _gameState.commandDescriptions[idx]
-          : '';
-      sendToOnly(
-          "Mismatch:${StateEnvelope(
-            index: idx,
-            description: mismatchDesc,
-            eventJson: _noEventJson,
-            state: _currentState(),
-            history: _gameState.commandDescriptions,
-            revision: _gameState.revision,
-            seq: message.seq,
-          ).encode()}",
-          client);
-      //ignore if same index from server
+      _sendResync(client, seq: message.seq);
     }
+  }
+
+  /// Overwrites [client]'s game with the host's, telling it its last
+  /// request was refused. [seq] answers a numbered action (see
+  /// [StateEnvelope.seq]).
+  void _sendResync(Socket client, {int? seq}) {
+    final idx = _gameState.commandIndex.value;
+    final mismatchDesc =
+        (idx >= 0 && idx < _gameState.commandDescriptions.length)
+            ? _gameState.commandDescriptions[idx]
+            : '';
+    sendToOnly(
+        "Mismatch:${StateEnvelope(
+          index: idx,
+          description: mismatchDesc,
+          eventJson: _noEventJson,
+          state: _currentState(),
+          history: _gameState.commandDescriptions,
+          revision: _gameState.revision,
+          seq: seq,
+        ).encode()}",
+        client);
+  }
+
+  static final RegExp _requestRevision = RegExp(r' v:(\d+)');
+
+  @override
+  void processMessages(String message, Socket client) {
+    if (message.startsWith('undo') || message.startsWith('redo')) {
+      // Newer clients say which game their undo/redo was asked on. One asked
+      // before another player's action landed would undo that action
+      // instead of the one the player saw; refuse it and resync them.
+      final String? rev = _requestRevision.firstMatch(message)?.group(1);
+      final int? base = rev == null ? null : int.parse(rev);
+      if (!_madeOnCurrentGame(base, client)) {
+        log('Refusing out-of-date $message');
+        _sendResync(client);
+        return;
+      }
+      // Like an action, part of this player's run: undoing several steps
+      // (the action log's roll-back) sends them all on the same game.
+      if (base == null || base == _gameState.revision) {
+        _chainAuthor = client;
+        _chainBase = base;
+      }
+      super.processMessages(message, client);
+      _chainRevision = _gameState.revision;
+      return;
+    }
+    super.processMessages(message, client);
   }
 
   @override

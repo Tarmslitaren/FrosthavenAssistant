@@ -557,6 +557,48 @@ void main() {
       expect(_serverGameState.level.value, 2);
     });
 
+    test('an undo asked before another player\'s action landed is refused, '
+        'not applied to that action', () async {
+      final client = await WireClient.connect('127.0.0.1', _serverPort);
+      addTearDown(client.close);
+      await client.doInit();
+      _serverGameState.action(SetLevelCommand(2, null));
+      final seen = StateEnvelope.tryDecode(await client.receive())!;
+      expect(seen.revision, isNotNull);
+
+      // Another player's action lands; this player's undo was asked on the
+      // game before it.
+      _serverGameState.action(SetLevelCommand(3, null));
+      await client.receive();
+      final int before = _serverGameState.commandIndex.value;
+      client.send('undo v:${seen.revision}');
+      final reply = await client.receive();
+
+      expect(reply, startsWith('Mismatch:'));
+      expect(_serverGameState.commandIndex.value, before,
+          reason: 'the other player\'s action must not be undone');
+      expect(_serverGameState.level.value, 3);
+
+      // Asked on the current game, it goes through.
+      final current = StateEnvelope.tryDecode(reply.substring(9))!;
+      client.send('undo v:${current.revision}');
+      final undone = StateEnvelope.tryDecode(await client.receive())!;
+      expect(undone.index, before - 1);
+      expect(_serverGameState.level.value, 2);
+    });
+
+    test('a plain undo from an older client still works', () async {
+      final client = await WireClient.connect('127.0.0.1', _serverPort);
+      addTearDown(client.close);
+      await client.doInit();
+      _serverGameState.action(SetLevelCommand(4, null));
+      await client.receive();
+      final int before = _serverGameState.commandIndex.value;
+      client.send('undo');
+      await client.receive();
+      expect(_serverGameState.commandIndex.value, before - 1);
+    });
+
     test('an action based on a position the host has since undone is '
         'refused, and the player resynced', () async {
       final client = await WireClient.connect('127.0.0.1', _serverPort);

@@ -80,6 +80,14 @@ class ActionHandler {
   /// [StateEnvelope.seq]).
   int lastSentSeq = 0;
 
+  /// An undo/redo request to the host, saying which game it was asked on
+  /// when the host sends revisions. Older hosts match on the "undo"/"redo"
+  /// prefix and ignore the rest.
+  String _request(String kind) {
+    final int? rev = hostRevision;
+    return rev == null ? kind : '$kind v:$rev';
+  }
+
   /// Replaces the action names with the host's list (client, on connect or
   /// resync).
   void replaceHistory(List<String> descriptions) {
@@ -227,7 +235,7 @@ class ActionHandler {
       }
     } else {
       // The host does the undo and reports it back, banner included.
-      _communication.sendToAll("undo");
+      _communication.sendToAll(_request("undo"));
     }
   }
 
@@ -279,7 +287,7 @@ class ActionHandler {
         }
       }
     } else if (isClient) {
-      _communication.sendToAll("redo");
+      _communication.sendToAll(_request("redo"));
     }
   }
 

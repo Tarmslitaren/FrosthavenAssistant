@@ -41,6 +41,14 @@ class Device {
   final Settings settings;
   final Client? client;
   final notices = <UndoNotice>[];
+  final messages = <String>[]; // network messages shown on this device
+  ValueNotifier<String>? _message;
+
+  void clearMessages() {
+    messages.clear();
+    _message?.value = ''; // so the same message shown again is noticed
+    messages.clear();
+  }
 
   int get position => gameState.commandIndex.value;
   List<String> get history => gameState.commandDescriptions;
@@ -115,7 +123,8 @@ Future<Device> join(String name) async {
   settings.lastKnownPort = '$port';
   settings.lastKnownConnection = '127.0.0.1';
   final network = MockNetwork();
-  when(network.networkMessage).thenReturn(ValueNotifier<String>(''));
+  final message = ValueNotifier<String>('');
+  when(network.networkMessage).thenReturn(message);
   when(network.networkMessageIsError).thenReturn(ValueNotifier<bool>(false));
   when(network.appInBackground).thenReturn(false);
   final connection = Connection();
@@ -131,6 +140,8 @@ Future<Device> join(String name) async {
     settings: settings,
   );
   final device = Device(name, gameState, settings, client: client);
+  device._message = message;
+  message.addListener(() => device.messages.add(message.value));
   gameState.undoNotice.addListener(
       () => device.notices.add(gameState.undoNotice.value!));
 
@@ -404,17 +415,42 @@ void main() {
     expectBoard({Elements.fire, Elements.earth});
   });
 
+  test('a player tapping quickly on their own: every tap is accepted',
+      () async {
+    final from = await clearBoard();
+    anna.act(Elements.air);
+    anna.act(Elements.light);
+    anna.act(Elements.dark);
+    await everyoneInStep();
+    expect(host.position, from + 3);
+    expectBoard({Elements.air, Elements.light, Elements.dark});
+
+    // ...and undoing her own last tap straight away is accepted too.
+    clearNotices();
+    anna.act(Elements.fire);
+    anna.undo();
+    await everyoneTold(UndoNoticeKind.undo, ['Imbue element fire']);
+    await everyoneInStep();
+    expectBoard({Elements.air, Elements.light, Elements.dark});
+  });
+
   test('a player tapping quickly while another acts: no action is lost',
       () async {
     for (var round = 0; round < 4; round++) {
       final from = await clearBoard();
       // Ben taps once while Anna taps three times; any order may result.
+      anna.clearMessages();
       ben.act(Elements.earth);
       anna.act(Elements.air);
       anna.act(Elements.light);
       anna.act(Elements.dark);
       await everyoneInStep();
       expectBoardMatchesHistory(from);
+      final kept = host.history.sublist(from + 1, host.position + 1);
+      if (!kept.contains('Imbue element dark')) {
+        expect(anna.messages, contains('Your state was not up to date, try again.'),
+            reason: 'refused taps must not vanish silently');
+      }
     }
   });
 

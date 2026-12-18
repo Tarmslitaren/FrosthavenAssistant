@@ -503,6 +503,9 @@ class Client {
   void _handleContent(String message) {
     if (message.startsWith("Mismatch:")) {
       message = message.substring("Mismatch:".length);
+      // Something this player did was refused: say so, even when the state
+      // below is skipped.
+      _setNetworkMessage(_l10n.stateMismatch);
       final int? answers = StateEnvelope.tryDecode(message)?.seq;
       if (answers != null && answers < _gameState.lastSentSeq) {
         // Answers an action this client has since followed with another,
@@ -511,7 +514,6 @@ class Client {
         debugPrint('ignoring resync for overtaken action $answers');
         return;
       }
-      _setNetworkMessage(_l10n.stateMismatch);
     }
 
     final StateEnvelope? envelope = StateEnvelope.tryDecode(message);
