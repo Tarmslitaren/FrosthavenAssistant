@@ -88,9 +88,10 @@ class ReconnectBanner extends StatelessWidget {
       builder: (context, reconnecting, _) {
         if (!reconnecting) return const SizedBox.shrink();
         final l10n = AppLocalizations.of(context)!;
-        // One line, with text scaling capped: at large system text sizes a
-        // wrapping banner covered the game area and pushed its own close
-        // button off screen.
+        // At most two lines, with text scaling capped: a freely wrapping
+        // banner at large text sizes covered the game area and pushed its
+        // own close button off screen, while one line cut off
+        // "Reconnecting…" on portrait phones.
         return MediaQuery.withClampedTextScaling(
           maxScaleFactor: 1.3,
           child: Positioned(
@@ -116,7 +117,7 @@ class ReconnectBanner extends StatelessWidget {
                     const SizedBox(width: 12),
                     Flexible(
                         child: Text(l10n.reconnectingToServer,
-                            maxLines: 1,
+                            maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: toastTextStyle.copyWith(
                                 fontSize: _bannerFontSize,

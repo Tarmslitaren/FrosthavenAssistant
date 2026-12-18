@@ -304,6 +304,13 @@ class Client {
   }
 
   void _scheduleReconnect(String address) {
+    if (_network.appInBackground) {
+      // Pause rather than retry (or give up) out of sight: the return to
+      // the foreground reconnects, starting a fresh round of retries.
+      _stopAutoReconnect();
+      _network.clientDisconnectedWhileInBackground = true;
+      return;
+    }
     final Duration delay = _nextReconnectDelay;
     if (_reconnectWaited + delay > _reconnectWindow) {
       _stopAutoReconnect();

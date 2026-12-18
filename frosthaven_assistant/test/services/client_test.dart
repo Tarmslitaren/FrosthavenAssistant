@@ -319,6 +319,42 @@ void main() {
       });
     });
 
+    test('going to the background during the last attempt pauses rather '
+        'than giving up', () {
+      fakeAsync((async) {
+        // Attempts that take a while to fail, like a host that's asleep.
+        void slowHostAway() => when(connection.connect(any, any)).thenAnswer(
+            (_) => Future<Socket>.delayed(const Duration(seconds: 10),
+                () => throw const SocketException('timed out')));
+
+        // How long, from the drop, until it gives up in the foreground?
+        client.connect(_address);
+        async.flushMicrotasks();
+        slowHostAway();
+        currentOnDone()?.call();
+        final start = async.elapsed;
+        while (client.reconnecting.value) {
+          async.elapse(const Duration(seconds: 1));
+        }
+        final giveUp = async.elapsed - start;
+        message.value.shouldBe('Could not reconnect to server.');
+
+        // Again, going to the background during that last attempt.
+        message.value = '';
+        hostComesBack();
+        client.connect(_address);
+        async.flushMicrotasks();
+        slowHostAway();
+        currentOnDone()?.call();
+        async.elapse(giveUp - const Duration(seconds: 5));
+        inBackground = true;
+        async.elapse(const Duration(minutes: 1));
+
+        message.value.shouldNotBe('Could not reconnect to server.');
+        verify(network.clientDisconnectedWhileInBackground = true);
+      });
+    });
+
     test('gives up after five minutes with a retry-able error', () {
       fakeAsync((async) {
         client.connect(_address);

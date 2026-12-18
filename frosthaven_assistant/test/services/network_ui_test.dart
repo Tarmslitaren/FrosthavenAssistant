@@ -139,7 +139,7 @@ void main() {
     await frames(tester);
   });
 
-  testWidgets('on a small phone with large text the banner stays one line '
+  testWidgets('on a small phone with large text the banner stays small '
       'and its X stays reachable', (tester) async {
     tester.view.physicalSize = const Size(320, 568);
     tester.view.devicePixelRatio = 1;
@@ -163,7 +163,7 @@ void main() {
 
     final banner = tester.getRect(find.ancestor(
         of: find.text(bannerText), matching: find.byType(Material)).first);
-    expect(banner.height, lessThan(80), reason: 'one line, not a wall');
+    expect(banner.height, lessThan(110), reason: 'two lines at most');
     expect(banner.width, lessThanOrEqualTo(320));
     await tester.tap(find.byIcon(Icons.close));
     await tester.pump();

@@ -14,17 +14,25 @@ class Connection {
   // hangs (e.g. wrong IP, server down) can be aborted by the user instead of
   // running indefinitely.
   ConnectionTask<Socket>? _pendingConnectionTask;
+  int _attempts = 0;
 
   List<Socket> getAll() {
     return _sockets;
   }
 
   Future<Socket> connect(String address, int port) async {
+    final int attempt = ++_attempts;
     final resolvedAddresses = await _resolveAddress(address);
     // startConnect returns a cancelable task rather than awaiting the socket
     // directly, so an in-progress attempt can be aborted via cancelConnect().
     final task = await Socket.startConnect(resolvedAddresses.first, port);
-    _pendingConnectionTask = task;
+    if (attempt != _attempts) {
+      // A newer attempt has started meanwhile (e.g. this one's address
+      // lookup was slow): don't take its place as the one cancel aborts.
+      task.cancel();
+    } else {
+      _pendingConnectionTask = task;
+    }
     try {
       final socket = await task.socket.timeout(
         _connectTimeout,
