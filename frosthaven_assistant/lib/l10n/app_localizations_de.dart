@@ -519,6 +519,13 @@ class AppLocalizationsDe extends AppLocalizations {
   String get lostConnectionToServer => 'Verbindung zum Server verloren';
 
   @override
+  String get reconnectingToServer =>
+      'Verbindung zum Server verloren. Verbinde erneut…';
+
+  @override
+  String get reconnectFailed => 'Erneute Verbindung zum Server fehlgeschlagen.';
+
+  @override
   String get stateMismatch =>
       'Dein Spielstand war nicht aktuell, bitte erneut versuchen.';
 

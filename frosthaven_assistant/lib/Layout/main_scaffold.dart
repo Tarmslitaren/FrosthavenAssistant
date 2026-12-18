@@ -12,6 +12,7 @@ import '../Resource/game_data.dart';
 import '../Resource/scaling.dart';
 import '../Resource/settings.dart';
 import '../Resource/ui_utils.dart';
+import '../services/network/network_ui.dart';
 import '../services/service_locator.dart';
 import 'LootDeckWidget/loot_deck_widget.dart';
 import 'MainList/main_list.dart';
@@ -229,7 +230,9 @@ class MainScaffoldBody extends StatelessWidget {
                                     ]));
                               });
                         });
-                  })
+                  }),
+              // Last, so it sits above everything in the game area.
+              const ReconnectBanner(),
             ],
           );
         });

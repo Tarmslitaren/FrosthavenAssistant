@@ -152,6 +152,8 @@
   "clientError": "ข้อผิดพลาดไคลเอนต์: {error}",
   "clientListenError": "ข้อผิดพลาดการฟังไคลเอนต์: {error}",
   "lostConnectionToServer": "ขาดการเชื่อมต่อกับเซิร์ฟเวอร์",
+  "reconnectingToServer": "ขาดการเชื่อมต่อกับเซิร์ฟเวอร์ กำลังเชื่อมต่อใหม่…",
+  "reconnectFailed": "ไม่สามารถเชื่อมต่อกับเซิร์ฟเวอร์ใหม่ได้",
   "stateMismatch": "สถานะของคุณไม่ทันสมัย กรุณาลองใหม่",
   "serverUnresponsive": "เซิร์ฟเวอร์ไม่ตอบสนอง ตัดการเชื่อมต่อไคลเอนต์",
   "clientDisconnected": "ตัดการเชื่อมต่อไคลเอนต์",

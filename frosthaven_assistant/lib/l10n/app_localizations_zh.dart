@@ -502,6 +502,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get lostConnectionToServer => '已失去与服务器的连接';
 
   @override
+  String get reconnectingToServer => '已失去与服务器的连接。正在重新连接…';
+
+  @override
+  String get reconnectFailed => '无法重新连接到服务器。';
+
+  @override
   String get stateMismatch => '您的状态不是最新的，请重试。';
 
   @override
@@ -1615,6 +1621,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get lostConnectionToServer => '已失去與伺服器的連線';
+
+  @override
+  String get reconnectingToServer => '已失去與伺服器的連線。正在重新連線…';
+
+  @override
+  String get reconnectFailed => '無法重新連線到伺服器。';
 
   @override
   String get stateMismatch => '您的狀態不是最新的，請重試。';

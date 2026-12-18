@@ -152,6 +152,8 @@
   "clientError": "客戶端錯誤：{error}",
   "clientListenError": "客戶端監聽錯誤：{error}",
   "lostConnectionToServer": "已失去與伺服器的連線",
+  "reconnectingToServer": "已失去與伺服器的連線。正在重新連線…",
+  "reconnectFailed": "無法重新連線到伺服器。",
   "stateMismatch": "您的狀態不是最新的，請重試。",
   "serverUnresponsive": "伺服器無回應。客戶端已中斷連線。",
   "clientDisconnected": "客戶端已中斷連線",

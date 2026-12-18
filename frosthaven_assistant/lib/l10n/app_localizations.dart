@@ -1028,6 +1028,18 @@ abstract class AppLocalizations {
   /// **'Lost connection to server'**
   String get lostConnectionToServer;
 
+  /// No description provided for @reconnectingToServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Lost connection to server. Reconnecting…'**
+  String get reconnectingToServer;
+
+  /// No description provided for @reconnectFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reconnect to server.'**
+  String get reconnectFailed;
+
   /// No description provided for @stateMismatch.
   ///
   /// In en, this message translates to:

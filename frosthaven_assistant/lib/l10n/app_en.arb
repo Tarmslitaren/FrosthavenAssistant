@@ -237,6 +237,8 @@
     }
   },
   "lostConnectionToServer": "Lost connection to server",
+  "reconnectingToServer": "Lost connection to server. Reconnecting…",
+  "reconnectFailed": "Could not reconnect to server.",
   "stateMismatch": "Your state was not up to date, try again.",
   "serverUnresponsive": "Server unresponsive. Client disconnected.",
   "clientDisconnected": "client disconnected",

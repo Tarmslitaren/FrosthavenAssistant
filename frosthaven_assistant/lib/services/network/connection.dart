@@ -14,17 +14,25 @@ class Connection {
   // hangs (e.g. wrong IP, server down) can be aborted by the user instead of
   // running indefinitely.
   ConnectionTask<Socket>? _pendingConnectionTask;
+  int _attempts = 0;
 
   List<Socket> getAll() {
     return _sockets;
   }
 
   Future<Socket> connect(String address, int port) async {
+    final int attempt = ++_attempts;
     final resolvedAddresses = await _resolveAddress(address);
     // startConnect returns a cancelable task rather than awaiting the socket
     // directly, so an in-progress attempt can be aborted via cancelConnect().
     final task = await Socket.startConnect(resolvedAddresses.first, port);
-    _pendingConnectionTask = task;
+    if (attempt != _attempts) {
+      // A newer attempt has started meanwhile (e.g. this one's address
+      // lookup was slow): don't take its place as the one cancel aborts.
+      task.cancel();
+    } else {
+      _pendingConnectionTask = task;
+    }
     try {
       final socket = await task.socket.timeout(
         _connectTimeout,
@@ -34,11 +42,18 @@ class Connection {
               'Connection attempt timed out', _connectTimeout);
         },
       );
-      add(socket);
-
+      // Not added here: the caller adds it once it knows the attempt is
+      // still wanted. add() replaces any socket to the same host, so an
+      // overtaken attempt landing late would otherwise destroy the newer,
+      // live connection.
       return socket;
     } finally {
-      _pendingConnectionTask = null;
+      // Only if it is still ours: an overtaken attempt finishing late must
+      // not forget the newer attempt's task, or cancelling that one would
+      // do nothing until it timed out.
+      if (identical(_pendingConnectionTask, task)) {
+        _pendingConnectionTask = null;
+      }
     }
   }
 
@@ -57,6 +72,12 @@ class Connection {
       _destroy(existingConnections);
       socket.setOption(SocketOption.tcpNoDelay, true);
       socket.encoding = utf8;
+      // A write to a socket the other side has reset reports the error on
+      // `done`, which nothing else listens to, so it escaped as an uncaught
+      // error. The read side's onError/onDone already handle the drop.
+      unawaited(socket.done.then<void>((_) {}, onError: (Object e) {
+        log('socket closed with error: $e');
+      }));
       _sockets.add(socket);
     }
   }

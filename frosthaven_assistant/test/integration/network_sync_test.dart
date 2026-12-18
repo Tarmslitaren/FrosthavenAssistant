@@ -412,4 +412,54 @@ void main() {
               'correct index');
     });
   });
+
+  // ── Host returning from background (iOS) ─────────────────────────────────────
+
+  group('reopenListener', () {
+    test(
+        'after iOS reclaims the listener, reopening lets clients in again '
+        'without dropping anyone or losing history', () async {
+      final existing = await WireClient.connect('127.0.0.1', _serverPort);
+      addTearDown(existing.close);
+      await existing.doInit();
+      _serverGameState.action(SetLevelCommand(2, null));
+      await existing.receive(); // the pushed state
+      final indexBefore = _serverGameState.commandIndex.value;
+
+      // Simulate iOS reclaiming the suspended app's listening socket.
+      await _testServer.serverSocket!.close();
+      await expectLater(
+        Socket.connect('127.0.0.1', _serverPort,
+            timeout: const Duration(seconds: 1)),
+        throwsA(isA<SocketException>()),
+        reason: 'nobody can join while the listener is gone',
+      );
+
+      // The app comes back to the foreground.
+      await _testServer.reopenListener();
+
+      // New clients can join again, on the same port...
+      final joining = await WireClient.connect('127.0.0.1', _serverPort);
+      addTearDown(joining.close);
+      final init = await joining.doInit();
+
+      // ...the game and its undo history are untouched...
+      expect(_serverGameState.commandIndex.value, indexBefore);
+      expect(init.index, indexBefore);
+      expect(init.state, contains('"level":2'));
+
+      // ...and the client that never left is still connected and in sync.
+      _serverGameState.action(SetLevelCommand(4, null));
+      final pushed = StateEnvelope.tryDecode(await existing.receive());
+      expect(pushed!.state, contains('"level":4'));
+    });
+
+    test('reopening a healthy listener is harmless', () async {
+      await _testServer.reopenListener();
+      final client = await WireClient.connect('127.0.0.1', _serverPort);
+      addTearDown(client.close);
+      final init = await client.doInit();
+      expect(init.state, isNotEmpty);
+    });
+  });
 }

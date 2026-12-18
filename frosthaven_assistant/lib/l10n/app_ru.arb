@@ -152,6 +152,8 @@
   "clientError": "Ошибка клиента: {error}",
   "clientListenError": "Ошибка прослушивания клиента: {error}",
   "lostConnectionToServer": "Соединение с сервером потеряно",
+  "reconnectingToServer": "Соединение с сервером потеряно. Переподключение…",
+  "reconnectFailed": "Не удалось переподключиться к серверу.",
   "stateMismatch": "Ваше состояние было не актуальным, попробуйте снова.",
   "serverUnresponsive": "Сервер не отвечает. Клиент отключён.",
   "clientDisconnected": "клиент отключён",

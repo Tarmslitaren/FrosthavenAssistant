@@ -152,6 +152,8 @@
   "clientError": "Błąd klienta: {error}",
   "clientListenError": "Błąd nasłuchiwania klienta: {error}",
   "lostConnectionToServer": "Utracono połączenie z serwerem",
+  "reconnectingToServer": "Utracono połączenie z serwerem. Ponowne łączenie…",
+  "reconnectFailed": "Nie udało się ponownie połączyć z serwerem.",
   "stateMismatch": "Twój stan był nieaktualny, spróbuj ponownie.",
   "serverUnresponsive": "Serwer nie odpowiada. Klient rozłączony.",
   "clientDisconnected": "klient rozłączony",

@@ -152,6 +152,8 @@
   "clientError": "클라이언트 오류: {error}",
   "clientListenError": "클라이언트 수신 오류: {error}",
   "lostConnectionToServer": "서버 연결이 끊겼습니다",
+  "reconnectingToServer": "서버 연결이 끊겼습니다. 다시 연결하는 중…",
+  "reconnectFailed": "서버에 다시 연결할 수 없습니다.",
   "stateMismatch": "상태가 최신이 아닙니다. 다시 시도하세요.",
   "serverUnresponsive": "서버가 응답하지 않습니다. 클라이언트 연결 해제.",
   "clientDisconnected": "클라이언트 연결 해제",

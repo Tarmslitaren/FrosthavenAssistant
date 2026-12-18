@@ -152,6 +152,8 @@
   "clientError": "Erreur client : {error}",
   "clientListenError": "Erreur d'écoute client : {error}",
   "lostConnectionToServer": "Connexion au serveur perdue",
+  "reconnectingToServer": "Connexion au serveur perdue. Reconnexion…",
+  "reconnectFailed": "Impossible de se reconnecter au serveur.",
   "stateMismatch": "Votre état n'était pas à jour, réessayez.",
   "serverUnresponsive": "Serveur ne répond pas. Client déconnecté.",
   "clientDisconnected": "client déconnecté",

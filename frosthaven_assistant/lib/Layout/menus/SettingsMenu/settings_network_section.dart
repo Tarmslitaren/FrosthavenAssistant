@@ -138,6 +138,8 @@ class SettingsNetworkSectionState extends State<SettingsNetworkSection> {
                       widget.settings.lastKnownHostIP =
                           "(${widget.network.networkInfo.wifiIPv6.value})";
                       widget.settings.saveToDisk();
+                      // Hosting now, not looking for a host.
+                      widget.client.stopReconnecting();
                       widget.network.server.startServer();
                     } else {
                       widget.network.server.stopServer(null);

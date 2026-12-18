@@ -518,6 +518,13 @@ class AppLocalizationsFr extends AppLocalizations {
   String get lostConnectionToServer => 'Connexion au serveur perdue';
 
   @override
+  String get reconnectingToServer =>
+      'Connexion au serveur perdue. Reconnexion…';
+
+  @override
+  String get reconnectFailed => 'Impossible de se reconnecter au serveur.';
+
+  @override
   String get stateMismatch => 'Votre état n\'était pas à jour, réessayez.';
 
   @override
