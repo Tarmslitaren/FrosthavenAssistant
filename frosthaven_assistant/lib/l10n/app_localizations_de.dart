@@ -519,6 +519,13 @@ class AppLocalizationsDe extends AppLocalizations {
   String get lostConnectionToServer => 'Verbindung zum Server verloren';
 
   @override
+  String get reconnectingToServer =>
+      'Verbindung zum Server verloren. Verbinde erneut…';
+
+  @override
+  String get reconnectFailed => 'Erneute Verbindung zum Server fehlgeschlagen.';
+
+  @override
   String get stateMismatch =>
       'Dein Spielstand war nicht aktuell, bitte erneut versuchen.';
 
@@ -1170,4 +1177,24 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get cmdRemoveNoMonsters => 'Keine Monster entfernt';
+
+  @override
+  String undoNoticeUndone(String description) {
+    return 'Rückgängig gemacht: $description';
+  }
+
+  @override
+  String undoNoticeRedone(String description) {
+    return 'Wiederholt: $description';
+  }
+
+  @override
+  String undoNoticeUndoneMany(int count) {
+    return '$count Aktionen rückgängig gemacht';
+  }
+
+  @override
+  String undoNoticeRedoneMany(int count) {
+    return '$count Aktionen wiederholt';
+  }
 }

@@ -503,6 +503,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get lostConnectionToServer => '서버 연결이 끊겼습니다';
 
   @override
+  String get reconnectingToServer => '서버 연결이 끊겼습니다. 다시 연결하는 중…';
+
+  @override
+  String get reconnectFailed => '서버에 다시 연결할 수 없습니다.';
+
+  @override
   String get stateMismatch => '상태가 최신이 아닙니다. 다시 시도하세요.';
 
   @override
@@ -1150,4 +1156,24 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get cmdRemoveNoMonsters => '제거된 몬스터 없음';
+
+  @override
+  String undoNoticeUndone(String description) {
+    return '실행 취소됨: $description';
+  }
+
+  @override
+  String undoNoticeRedone(String description) {
+    return '다시 실행됨: $description';
+  }
+
+  @override
+  String undoNoticeUndoneMany(int count) {
+    return '$count개 작업 실행 취소됨';
+  }
+
+  @override
+  String undoNoticeRedoneMany(int count) {
+    return '$count개 작업 다시 실행됨';
+  }
 }

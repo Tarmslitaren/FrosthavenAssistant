@@ -507,6 +507,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lostConnectionToServer => 'Lost connection to server';
 
   @override
+  String get reconnectingToServer => 'Lost connection to server. Reconnecting…';
+
+  @override
+  String get reconnectFailed => 'Could not reconnect to server.';
+
+  @override
   String get stateMismatch => 'Your state was not up to date, try again.';
 
   @override
@@ -1157,4 +1163,24 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cmdRemoveNoMonsters => 'Remove no monsters';
+
+  @override
+  String undoNoticeUndone(String description) {
+    return 'Undone: $description';
+  }
+
+  @override
+  String undoNoticeRedone(String description) {
+    return 'Redone: $description';
+  }
+
+  @override
+  String undoNoticeUndoneMany(int count) {
+    return 'Undid $count actions';
+  }
+
+  @override
+  String undoNoticeRedoneMany(int count) {
+    return 'Redid $count actions';
+  }
 }

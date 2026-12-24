@@ -31,9 +31,16 @@ class MainMenuViewModel {
   ValueListenable<String> get wifiIPv6 => _network.networkInfo.wifiIPv6;
 
   // Derived state
+  // A client that holds the host's action names can show the same named,
+  // accurately enabled undo/redo as the host. With an older host that does
+  // not send them, fall back to unnamed, always-enabled buttons.
+  bool get _isClient => _settings.client.value == ClientState.connected;
+  bool get _clientWithoutHistory => _isClient && !_gameState.historySynced;
+
   bool get undoEnabled {
     final index = _gameState.commandIndex.value;
-    if (_settings.client.value == ClientState.connected) return true;
+    if (_clientWithoutHistory) return true;
+    if (_isClient) return index >= 0;
     if (_settings.server.value) {
       return index >= 0 &&
           index < _gameState.commandDescriptions.length &&
@@ -46,7 +53,11 @@ class MainMenuViewModel {
   }
 
   bool get redoEnabled {
-    if (_settings.client.value == ClientState.connected) return true;
+    if (_clientWithoutHistory) return true;
+    if (_isClient) {
+      return _gameState.commandIndex.value <
+          _gameState.commandDescriptions.length - 1;
+    }
     if (_settings.server.value) {
       return _gameState.commandDescriptions.isNotEmpty &&
           _gameState.gameSaveStates.length >=
@@ -59,20 +70,27 @@ class MainMenuViewModel {
   }
 
   String? get undoDescription {
-    if (_settings.client.value == ClientState.connected) return null;
+    if (_clientWithoutHistory) return null;
     final index = _gameState.commandIndex.value;
     final descriptions = _gameState.commandDescriptions;
-    if (index >= 0 && descriptions.length > index) return descriptions[index];
+    if (index >= 0 && descriptions.length > index) {
+      return _nonEmpty(descriptions[index]);
+    }
     return null;
   }
 
   String? get redoDescription {
-    if (_settings.client.value == ClientState.connected) return null;
+    if (_clientWithoutHistory) return null;
     final index = _gameState.commandIndex.value;
     final descriptions = _gameState.commandDescriptions;
-    if (index < descriptions.length - 1) return descriptions[index + 1];
+    if (index < descriptions.length - 1) {
+      return _nonEmpty(descriptions[index + 1]);
+    }
     return null;
   }
+
+  // An empty name marks an action from before a client's history began.
+  static String? _nonEmpty(String s) => s.isEmpty ? null : s;
 
   bool get isRandomDungeon => _gameState.scenario.value == '#Random Dungeon';
 
@@ -131,6 +149,7 @@ class MainMenuViewModel {
         "(${_network.networkInfo.wifiIPv6.value})";
     _settings.saveToDisk();
     if (!_settings.server.value) {
+      _client.stopReconnecting(); // hosting now, not looking for a host
       _network.server.startServer();
     } else {
       _network.server.stopServer(null);

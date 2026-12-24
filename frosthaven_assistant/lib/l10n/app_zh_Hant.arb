@@ -152,6 +152,8 @@
   "clientError": "客戶端錯誤：{error}",
   "clientListenError": "客戶端監聽錯誤：{error}",
   "lostConnectionToServer": "已失去與伺服器的連線",
+  "reconnectingToServer": "已失去與伺服器的連線。正在重新連線…",
+  "reconnectFailed": "無法重新連線到伺服器。",
   "stateMismatch": "您的狀態不是最新的，請重試。",
   "serverUnresponsive": "伺服器無回應。客戶端已中斷連線。",
   "clientDisconnected": "客戶端已中斷連線",
@@ -318,5 +320,9 @@
   "cmdUseFhPerks": "{character} 使用Frosthaven特權",
   "cmdDontUseFhPerks": "{character} 不使用Frosthaven特權",
   "cmdRemoveNoCharacters": "未移除任何角色",
-  "cmdRemoveNoMonsters": "未移除任何怪物"
+  "cmdRemoveNoMonsters": "未移除任何怪物",
+  "undoNoticeUndone": "已復原：{description}",
+  "undoNoticeRedone": "已重做：{description}",
+  "undoNoticeUndoneMany": "已復原 {count} 個動作",
+  "undoNoticeRedoneMany": "已重做 {count} 個動作"
 }

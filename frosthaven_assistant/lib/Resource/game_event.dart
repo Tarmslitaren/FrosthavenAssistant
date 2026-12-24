@@ -26,6 +26,10 @@ sealed class GameEvent {
         );
       case 'turnDone':
         return TurnDoneEvent(data['id'] as String? ?? '');
+      case 'undo':
+        return UndoEvent(data['description'] as String? ?? '');
+      case 'redo':
+        return RedoEvent(data['description'] as String? ?? '');
       default:
         return const NoEvent();
     }
@@ -94,4 +98,28 @@ class TurnDoneEvent extends GameEvent {
 
   @override
   Map<String, dynamic> toJson() => {'type': 'turnDone', 'id': id};
+}
+
+/// The host undid the action named [description]. Lets clients name it and
+/// keep their history in step. Older clients read it as [NoEvent].
+class UndoEvent extends GameEvent {
+  const UndoEvent(this.description);
+
+  final String description;
+
+  @override
+  Map<String, dynamic> toJson() =>
+      {'type': 'undo', 'description': description};
+}
+
+/// The host redid the action named [description]. Older clients read it as
+/// [NoEvent].
+class RedoEvent extends GameEvent {
+  const RedoEvent(this.description);
+
+  final String description;
+
+  @override
+  Map<String, dynamic> toJson() =>
+      {'type': 'redo', 'description': description};
 }
