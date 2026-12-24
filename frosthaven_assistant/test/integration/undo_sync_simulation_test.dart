@@ -44,6 +44,9 @@ class Device {
   final messages = <String>[]; // network messages shown on this device
   ValueNotifier<String>? _message;
 
+  /// Sends a raw message to the host, e.g. as an older app would.
+  void Function(String)? send;
+
   void clearMessages() {
     messages.clear();
     _message?.value = ''; // so the same message shown again is noticed
@@ -117,8 +120,9 @@ Future<void> _startHost() async {
       () => host.notices.add(gameState.undoNotice.value!));
 }
 
-/// A player's device joins the host's game, as the app does.
-Future<Device> join(String name) async {
+/// A player's device joins the host's game, as the app does. [onConnected]
+/// runs once it is connected but before the host's game has reached it.
+Future<Device> join(String name, {void Function(Device)? onConnected}) async {
   final settings = Settings();
   settings.lastKnownPort = '$port';
   settings.lastKnownConnection = '127.0.0.1';
@@ -141,11 +145,13 @@ Future<Device> join(String name) async {
   );
   final device = Device(name, gameState, settings, client: client);
   device._message = message;
+  device.send = communication.sendToAll;
   message.addListener(() => device.messages.add(message.value));
   gameState.undoNotice.addListener(
       () => device.notices.add(gameState.undoNotice.value!));
 
   await client.connect('127.0.0.1');
+  onConnected?.call(device);
   await until(() => gameState.historySynced, '$name to receive the history');
   players.add(device);
   return device;
@@ -158,6 +164,24 @@ Future<void> until(bool Function() condition, String what) async {
   }
   fail('Timed out waiting for $what. Host: $host. Players: $players');
 }
+
+/// Everyone leaves and the host starts hosting afresh, keeping its board.
+Future<void> restartHosting() async {
+  for (final p in players) {
+    p.client!.disconnect(null);
+  }
+  players.clear();
+  server.stopServer(null);
+  // ignore: discarded_futures
+  server.startServerInternal('127.0.0.1', 0);
+  await until(() => server.serverSocket!.port != port, 'host to restart');
+  port = server.serverSocket!.port;
+}
+
+/// Waits until [device] is told that something it did was refused.
+Future<void> toldRefused(Device device) => until(
+    () => device.messages.contains('Your state was not up to date, try again.'),
+    '${device.name} to be told of a refusal');
 
 /// Waits until every player matches the host, then checks it fully.
 Future<void> everyoneInStep() async {
@@ -500,10 +524,8 @@ void main() {
       anna.clearMessages();
       anna.act(Elements.air); // her own taps aren't echoed back to her
       await everyoneInStep();
-      if (olderApp) {
-        ben.gameState.hostRevision = null; // sends a plain "redo", as v1.14
-      }
-      ben.redo(); // nothing to redo
+      // Nothing to redo. An older app (v1.14) sends no revision with it.
+      olderApp ? ben.send!('redo') : ben.redo();
       await Future<void>.delayed(const Duration(milliseconds: 200));
       anna.act(Elements.light);
       await everyoneInStep();
@@ -532,6 +554,40 @@ void main() {
     expectBoard({Elements.fire, Elements.air});
   });
 
+  // A player's own actions show on their screen at once, but an undo or redo
+  // only once the host has done it. An action sent in between was made on a
+  // board without it.
+
+  test('a tap right after undo and redo is refused, not lost silently',
+      () async {
+    await clearBoard();
+    host.act(Elements.fire);
+    await everyoneInStep();
+    anna.clearMessages();
+    anna.undo();
+    anna.redo();
+    anna.act(Elements.ice);
+    await toldRefused(anna);
+    await everyoneInStep();
+    expectBoard({Elements.fire});
+  });
+
+  test('taps right after a redo do not wipe the redone action', () async {
+    await clearBoard();
+    host.act(Elements.fire);
+    host.undo();
+    await everyoneInStep();
+    anna.clearMessages();
+    anna.redo();
+    anna.act(Elements.air);
+    anna.act(Elements.earth);
+    await toldRefused(anna);
+    // Let the second tap's answer arrive too.
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    await everyoneInStep();
+    expectBoard({Elements.fire});
+  });
+
   test('the game carries on normally afterwards', () async {
     host.act(Elements.dark);
     await everyoneInStep();
@@ -541,5 +597,32 @@ void main() {
     host.undo();
     await everyoneTold(UndoNoticeKind.undo, [anna.history.last]);
     await everyoneInStep();
+  });
+
+  // Before the host's game arrives, a player can't know what they are changing.
+
+  test('a tap before the host\'s game arrives does not replace it', () async {
+    await clearBoard();
+    host.act(Elements.fire);
+    await everyoneInStep();
+    // A fresh history on both sides, so the tap has the index the host expects.
+    await restartHosting();
+    expect(host.position, -1);
+    final dana =
+        await join('Dana', onConnected: (d) => d.act(Elements.ice));
+    await toldRefused(dana);
+    await everyoneInStep();
+    expectBoard({Elements.fire});
+  });
+
+  test('an undo before the host\'s game arrives undoes nothing', () async {
+    host.act(Elements.earth);
+    await everyoneInStep();
+    final position = host.position;
+    final eli = await join('Eli', onConnected: (d) => d.undo());
+    await toldRefused(eli);
+    await everyoneInStep();
+    expect(host.position, position);
+    expectBoard({Elements.fire, Elements.earth});
   });
 }

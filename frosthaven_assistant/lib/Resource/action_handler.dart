@@ -80,14 +80,17 @@ class ActionHandler {
   /// [StateEnvelope.seq]).
   int lastSentSeq = 0;
 
-  /// An undo/redo request to the host, saying which game it was asked on
-  /// when the host sends revisions, and this client's latest action number
-  /// (echoed if refused, see [StateEnvelope.seq]). Older hosts match on the
-  /// "undo"/"redo" prefix and ignore the rest.
-  String _request(String kind) {
-    final int? rev = hostRevision;
-    return rev == null ? kind : '$kind v:$rev q:$lastSentSeq';
-  }
+  /// The revision to send with an action or request. The -1 default ensures
+  /// clients don't masquerade as older (non-undo-capable) versions and
+  /// prevents a race condition shortly after initial client connection.
+  int get _baseRevision => hostRevision ?? -1;
+
+  /// An undo/redo request to the host, saying which game it was based on, and
+  /// this client's latest action number (echoed if refused, see
+  /// [StateEnvelope.seq]). Older hosts match on the "undo"/"redo" prefix and
+  /// ignore the rest.
+  String _undoRedoRequest(String kind) =>
+      '$kind v:$_baseRevision q:$lastSentSeq';
 
   /// Replaces the action names with the host's list (client, on connect or
   /// resync).
@@ -236,7 +239,7 @@ class ActionHandler {
       }
     } else {
       // The host does the undo and reports it back, banner included.
-      _communication.sendToAll(_request("undo"));
+      _communication.sendToAll(_undoRedoRequest("undo"));
     }
   }
 
@@ -288,7 +291,7 @@ class ActionHandler {
         }
       }
     } else if (isClient) {
-      _communication.sendToAll(_request("redo"));
+      _communication.sendToAll(_undoRedoRequest("redo"));
     }
   }
 
@@ -343,7 +346,7 @@ class ActionHandler {
         description: description,
         eventJson: eventJson,
         state: _gameState.toString(),
-        base: hostRevision,
+        base: _baseRevision,
         seq: ++lastSentSeq,
       ).encode());
     }

@@ -71,6 +71,10 @@ class Server extends GameServer {
     _gameState.commandIndex.value = -1;
     _gameState.resetCommandHistory();
     _pinging = false;
+    _chainAuthor = null;
+    _chainBase = null;
+    _chainRevision = -1;
+    _chainHasUndoRedo = false;
   }
 
   @override
@@ -96,10 +100,18 @@ class Server extends GameServer {
   Socket? _chainAuthor;
   int? _chainBase;
   int _chainRevision = -1;
+  // Clients apply actions at once but wait for the host on undo/redo, so an
+  // action sent before the undo/redo came back wasn't made on its result.
+  bool _chainHasUndoRedo = false;
 
-  bool _madeOnCurrentGame(int? base, Socket client) {
+  /// Whether a message was made on the game as it is now. [carriesBoard] is
+  /// true for an action, which brings the sender's whole board with it, and
+  /// false for an undo/redo, which only asks the host to do it.
+  bool _madeOnCurrentGame(int? base, Socket client,
+      {required bool carriesBoard}) {
     if (base == null) return true; // older client: the index check only
     if (base == _gameState.revision) return true;
+    if (carriesBoard && _chainHasUndoRedo) return false;
     return identical(client, _chainAuthor) &&
         base == _chainBase &&
         _chainRevision == _gameState.revision;
@@ -108,21 +120,17 @@ class Server extends GameServer {
   @override
   void updateStateFromMessage(StateUpdateMessage message, Socket client) {
     if (message.index > _gameState.commandDescriptions.length) {
-      // Invalid: index too high. Resync the player who sent it, telling
-      // them it was refused. (This used to broadcast a correction to every
-      // device without telling the sender anything; the others are fine.)
+      // client is too far in the future, force them back to the correct state
       _sendResync(client, seq: message.seq);
     } else if (message.index == _gameState.commandIndex.value + 1 &&
-        _madeOnCurrentGame(message.base, client)) {
+        _madeOnCurrentGame(message.base, client, carriesBoard: true)) {
       // Only the very next action, made on the game as it is now, is
-      // accepted. Anything else (sent while another player's action or undo
-      // was on its way, or following one of this player's own refused
-      // actions) would overwrite those changes with an outdated game; it
-      // falls through to the Mismatch resync below instead.
+      // accepted. Everything else triggers a Mismatch resync.
       final int? base = message.base;
       if (base == null || base == _gameState.revision) {
         _chainAuthor = client;
         _chainBase = base;
+        _chainHasUndoRedo = false;
       }
       _gameState.bumpRevision();
       _chainRevision = _gameState.revision;
@@ -173,7 +181,7 @@ class Server extends GameServer {
         client);
   }
 
-  static final RegExp _requestRevision = RegExp(r' v:(\d+)');
+  static final RegExp _requestRevision = RegExp(r' v:(-?\d+)');
   static final RegExp _requestSeq = RegExp(r' q:(\d+)');
 
   @override
@@ -185,7 +193,7 @@ class Server extends GameServer {
       final String? rev = _requestRevision.firstMatch(message)?.group(1);
       final int? base = rev == null ? null : int.parse(rev);
       final String? seq = _requestSeq.firstMatch(message)?.group(1);
-      if (!_madeOnCurrentGame(base, client)) {
+      if (!_madeOnCurrentGame(base, client, carriesBoard: false)) {
         log('Refusing out-of-date $message');
         // Echo the player's action number, so a later action of theirs that
         // the host accepted isn't wiped by this resync (see seq).
@@ -205,6 +213,7 @@ class Server extends GameServer {
           _chainBase = base;
         }
         _chainRevision = _gameState.revision;
+        _chainHasUndoRedo = true;
       }
       return;
     }

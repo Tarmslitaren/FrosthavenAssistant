@@ -3,12 +3,26 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frosthaven_assistant/Resource/action_handler.dart';
 import 'package:frosthaven_assistant/Resource/commands/add_monster_command.dart';
+import 'package:frosthaven_assistant/Resource/commands/imbue_element_command.dart';
 import 'package:frosthaven_assistant/Resource/commands/set_level_command.dart';
+import 'package:frosthaven_assistant/Resource/enums.dart';
 import 'package:frosthaven_assistant/Resource/settings.dart';
 import 'package:frosthaven_assistant/Resource/state/game_state.dart';
+import 'package:frosthaven_assistant/services/network/communication.dart';
+import 'package:frosthaven_assistant/services/network/connection.dart';
+import 'package:frosthaven_assistant/services/network/network.dart';
 import 'package:frosthaven_assistant/services/service_locator.dart';
 
 import '../command/test_helpers.dart';
+
+class _SentMessages extends Communication {
+  _SentMessages() : super(connection: Connection());
+
+  final messages = <String>[];
+
+  @override
+  void sendToAll(String data) => messages.add(data);
+}
 
 void main() {
   setUpAll(() async {
@@ -258,6 +272,54 @@ void main() {
       gs.resetCommandHistory();
       expect(gs.historySynced, isFalse);
       expect(gs.commandDescriptions, isEmpty);
+    });
+  });
+
+  group('the revision a client sends', () {
+    late _SentMessages sent;
+    late GameState client;
+
+    setUp(() {
+      sent = _SentMessages();
+      final settings = Settings();
+      settings.client.value = ClientState.connected;
+      client = GameState(communication: sent, settings: settings)..init();
+      client.save();
+    });
+
+    /// Sends one of each and returns the revisions they went out with.
+    List<int?> sendAll() {
+      sent.messages.clear();
+      client
+        ..undo()
+        ..redo()
+        ..action(ImbueElementCommand(Elements.fire, false, gameState: client));
+      final [undo, redo, action] = sent.messages;
+      int? requested(String kind, String message) => int.tryParse(
+          RegExp('^$kind v:(-?\\d+) ').firstMatch(message)?.group(1) ?? '');
+      return [
+        requested('undo', undo),
+        requested('redo', redo),
+        StateEnvelope.tryDecode(action)?.base,
+      ];
+    }
+
+    test('is -1 until the host has sent one', () {
+      expect(sendAll(), [-1, -1, -1]);
+    });
+
+    test('is the host\'s latest, which may be 0', () {
+      client.hostRevision = 0;
+      expect(sendAll(), [0, 0, 0]);
+      client.hostRevision = 12;
+      expect(sendAll(), [12, 12, 12]);
+    });
+
+    test('is -1 again after the connection is reset', () {
+      // The host may have restarted and be counting from 0 again.
+      client.hostRevision = 12;
+      client.resetCommandHistory();
+      expect(sendAll(), [-1, -1, -1]);
     });
   });
 
