@@ -121,11 +121,13 @@ class Server extends GameServer {
   void updateStateFromMessage(StateUpdateMessage message, Socket client) {
     if (message.index > _gameState.commandDescriptions.length) {
       // client is too far in the future, force them back to the correct state
+      // (only the sender is resynced, and told it was refused)
       _sendResync(client, seq: message.seq);
     } else if (message.index == _gameState.commandIndex.value + 1 &&
         _madeOnCurrentGame(message.base, client, carriesBoard: true)) {
       // Only the very next action, made on the game as it is now, is
-      // accepted. Everything else triggers a Mismatch resync.
+      // accepted. Everything else triggers a Mismatch resync: it was made on
+      // an outdated game and would overwrite the changes since.
       final int? base = message.base;
       if (base == null || base == _gameState.revision) {
         _chainAuthor = client;
