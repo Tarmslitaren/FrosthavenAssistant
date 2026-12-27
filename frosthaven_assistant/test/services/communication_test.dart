@@ -196,7 +196,7 @@ void main() {
       final errors = <Object>[];
       sut.listen(chunks.add, errors.add, null);
 
-      const message = 'S3nD:Björn[EOM]';
+      final message = _createValidMessage(data: 'Björn');
       final bytes = Uint8List.fromList(utf8.encode(message));
       final splitIdx = _findBytePair(bytes, 0xC3, 0xB6);
       expect(splitIdx, greaterThan(0));
