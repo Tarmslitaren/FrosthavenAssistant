@@ -64,10 +64,12 @@ class Communication {
   // TODO: Need to test this somehow, or refactor altogether.
   // If testing, then better to verify assigned functions are being called on specific actions, rather than verify mock socket assignments.
   void listen(
-      Function(Uint8List) onData, Function? onError, Function()? onDone) {
+      Function(String) onData, Function? onError, Function()? onDone) {
     final sockets = _connection.getAll();
     for (final socket in sockets) {
-      socket.listen(onData, onError: onError, onDone: onDone);
+      utf8.decoder
+          .bind(socket)
+          .listen(onData, onError: onError, onDone: onDone);
     }
   }
 
