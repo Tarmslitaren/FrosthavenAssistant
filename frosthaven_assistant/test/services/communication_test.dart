@@ -1,6 +1,9 @@
 // ignore_for_file: missing-test-assertion
 
+import 'dart:async';
+import 'dart:convert' show utf8;
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:fluent_assertions/fluent_assertions.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -179,6 +182,88 @@ void main() {
       verify(liveSocket.write(any));
     });
   });
+
+  group('listen streaming UTF-8 decoding', () {
+    test('decodes multi-byte UTF-8 split across TCP chunks', () async {
+      final connection = MockConnection();
+      final sut = Communication(connection: connection);
+      final socket = MockSocket();
+      final controller = _stubSocketStream(socket);
+      addTearDown(controller.close);
+      when(connection.getAll()).thenReturn([socket]);
+
+      final chunks = <String>[];
+      final errors = <Object>[];
+      sut.listen(chunks.add, errors.add, null);
+
+      final message = _createValidMessage(data: 'Björn');
+      final bytes = Uint8List.fromList(utf8.encode(message));
+      final splitIdx = _findBytePair(bytes, 0xC3, 0xB6);
+      expect(splitIdx, greaterThan(0));
+
+      controller.add(Uint8List.sublistView(bytes, 0, splitIdx + 1));
+      controller.add(Uint8List.sublistView(bytes, splitIdx + 1));
+      await pumpEventQueue();
+
+      expect(chunks.join(), equals(message));
+      expect(errors, isEmpty);
+    });
+
+    test('forwards FormatException to onError on invalid UTF-8 bytes', () async {
+      final connection = MockConnection();
+      final sut = Communication(connection: connection);
+      final socket = MockSocket();
+      final controller = _stubSocketStream(socket);
+      addTearDown(controller.close);
+      when(connection.getAll()).thenReturn([socket]);
+
+      final chunks = <String>[];
+      final errors = <Object>[];
+      sut.listen(chunks.add, errors.add, null);
+
+      controller.add(Uint8List.fromList([0xFF, 0xFE]));
+      await pumpEventQueue();
+
+      expect(chunks, isEmpty);
+      expect(errors, hasLength(1));
+      expect(errors.first, isA<FormatException>());
+    });
+  });
+}
+
+StreamController<Uint8List> _stubSocketStream(MockSocket socket) {
+  final controller = StreamController<Uint8List>();
+  when(
+    socket.listen(
+      any,
+      onError: anyNamed('onError'),
+      onDone: anyNamed('onDone'),
+      cancelOnError: anyNamed('cancelOnError'),
+    ),
+  ).thenAnswer((invocation) {
+    final onData =
+        invocation.positionalArguments.first as void Function(Uint8List)?;
+    final onError = invocation.namedArguments[#onError] as Function?;
+    final onDone = invocation.namedArguments[#onDone] as void Function()?;
+    final cancelOnError =
+        invocation.namedArguments[#cancelOnError] as bool?;
+    return controller.stream.listen(
+      onData,
+      onError: onError,
+      onDone: onDone,
+      cancelOnError: cancelOnError,
+    );
+  });
+  return controller;
+}
+
+int _findBytePair(List<int> bytes, int firstByte, int secondByte) {
+  for (int i = 0; i < bytes.length - 1; i++) {
+    if (bytes[i] == firstByte && bytes[i + 1] == secondByte) {
+      return i;
+    }
+  }
+  return -1;
 }
 
 String _createValidMessage({String data = "Message"}) {

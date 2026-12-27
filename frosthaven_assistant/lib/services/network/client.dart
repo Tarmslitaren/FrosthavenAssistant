@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert' show utf8;
 import 'dart:io';
 import 'dart:ui' show Locale;
 
@@ -198,8 +197,8 @@ class Client {
     _setNetworkMessage(_l10n.clientError(error.toString()), isError: true);
   }
 
-  void onListenData(Uint8List data) {
-    _leftOverMessage += utf8.decode(data);
+  void onListenData(String data) {
+    _leftOverMessage += data;
 
     // Use indexOf-based framing so that "S3nD:" inside a payload (e.g. in a
     // JSON game-state string) never creates false message boundaries.
