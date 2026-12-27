@@ -2,7 +2,6 @@
 import 'dart:convert';
 import 'dart:developer';
 import 'dart:io';
-import 'dart:typed_data';
 
 class StateUpdateMessage {
   String indexString = "";
@@ -177,17 +176,9 @@ abstract class GameServer {
 
     // listen for events from the client
     try {
-      client.listen(
-        // handle data from the client
-        (Uint8List data) {
-          String chunk;
-          try {
-            chunk = utf8.decode(data);
-          } on FormatException catch (e) {
-            log('Invalid UTF-8 from client: $e');
-            removeClientConnection(client);
-            return;
-          }
+      utf8.decoder.bind(client).listen(
+        // handle decoded text chunks from the client
+        (String chunk) {
           leftOver += chunk;
           // Use indexOf-based framing: safe if the payload contains "S3nD:".
           while (true) {
@@ -203,6 +194,11 @@ abstract class GameServer {
         },
         // handle errors
         onError: (error) {
+          if (error is FormatException) {
+            log('Invalid UTF-8 from client: $error');
+            removeClientConnection(client);
+            return;
+          }
           // errno 103 (ECONNABORTED): the OS killed this client's socket
           // (app backgrounded, screen locked, network switch). Treat it the
           // same as a clean disconnect — remove only this client and keep the
